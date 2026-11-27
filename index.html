@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Stats Calc</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ad-free scientific calculator with stats and probability tools.">
+<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16201d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stats Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;overscroll-behavior-y:none}
+
+/* Layout: one handheld-width column on a quiet tonal ground; glass only on the control layer (tabs, screen, keypad). */
+:root{
+  --bg:#dfe6e3; --bg-top:#eef2f0;
+  --ink:#10231f; --ink-2:#465b56;
+  --c-bars:#f0a92a; --c-curve:#1f8a70; --c-tail:#d9485f;
+  --glass-hi:rgba(255,255,255,.58); --glass-lo:rgba(255,255,255,.30);
+  --rim-a:rgba(255,255,255,.95); --rim-b:rgba(255,255,255,.18);
+  --key:rgba(255,255,255,.62); --key-fn:rgba(255,255,255,.30); --key-op:rgba(31,138,112,.17);
+  --accent:#f0a92a; --accent-ink:#2a1900; --danger:#b3261e;
+  --shade:rgba(16,40,35,.30); --field:rgba(255,255,255,.66); --line:rgba(16,40,35,.12);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1210; --bg-top:#16201d; --ink:#e9f2ee; --ink-2:#a2b8b1;
+  --c-bars:#c98a1c; --c-curve:#249a7c; --c-tail:#e95a72;
+  --glass-hi:rgba(44,60,56,.60); --glass-lo:rgba(16,26,24,.52);
+  --rim-a:rgba(255,255,255,.32); --rim-b:rgba(255,255,255,.05);
+  --key:rgba(255,255,255,.13); --key-fn:rgba(255,255,255,.06); --key-op:rgba(42,165,133,.24);
+  --accent:#f2b13c; --accent-ink:#241600; --danger:#ff8a80;
+  --shade:rgba(0,0,0,.55); --field:rgba(0,0,0,.24); --line:rgba(255,255,255,.09); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1210; --bg-top:#16201d; --ink:#e9f2ee; --ink-2:#a2b8b1;
+  --c-bars:#c98a1c; --c-curve:#249a7c; --c-tail:#e95a72;
+  --glass-hi:rgba(44,60,56,.60); --glass-lo:rgba(16,26,24,.52);
+  --rim-a:rgba(255,255,255,.32); --rim-b:rgba(255,255,255,.05);
+  --key:rgba(255,255,255,.13); --key-fn:rgba(255,255,255,.06); --key-op:rgba(42,165,133,.24);
+  --accent:#f2b13c; --accent-ink:#241600; --danger:#ff8a80;
+  --shade:rgba(0,0,0,.55); --field:rgba(0,0,0,.24); --line:rgba(255,255,255,.09); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);background-image:linear-gradient(180deg,var(--bg-top),var(--bg) 55%);background-attachment:fixed;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:15px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 36px}
+.app{position:relative;z-index:1;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:15px;font-weight:600;margin:0}
+button,input,textarea,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--c-curve);outline-offset:2px}
+
+/* glass: blurred + saturated backdrop, top specular line, gradient rim, two-layer shadow */
+.glass{position:relative;background:linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
+  -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);
+  box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -1px 1px var(--rim-b),0 20px 44px -22px var(--shade),0 2px 6px -3px var(--shade)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,var(--rim-a),var(--rim-b) 32%,transparent 58%,var(--rim-b) 80%,var(--rim-a));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:linear-gradient(180deg,var(--glass-hi),var(--glass-hi)),var(--bg)}}
+
+/* segmented controls (main tabs + distribution picker) with a sliding lens */
+.seg{--i:0;--n:3;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:4px;border-radius:999px}
+.seg.inner{background:var(--field);box-shadow:inset 0 1px 3px -1px var(--shade)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:999px;
+  background:var(--key);box-shadow:inset 0 1px 0 var(--rim-a),0 6px 14px -8px var(--shade);
+  transform:translateX(calc(var(--i) * 100%));transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.seg button{position:relative;z-index:1;background:none;border:0;color:var(--ink-2);font-size:14px;font-weight:500;
+  padding:9px 2px;border-radius:999px;cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent}
+.seg button[aria-selected="true"]{color:var(--ink);font-weight:600}
+
+.view{display:flex;flex-direction:column;gap:14px}
+.enter{animation:viewIn .45s cubic-bezier(.22,1,.36,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* screen */
+.screen{border-radius:28px;padding:14px 20px 16px;min-height:150px;display:flex;flex-direction:column;gap:2px}
+.ind{display:flex;gap:6px;min-height:20px}
+.tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--ink-2);padding:2px 9px;border-radius:999px;background:var(--field)}
+.expr{font-size:19px;color:var(--ink-2);min-height:28px;overflow-x:auto;white-space:nowrap;text-align:right;scrollbar-width:none;padding-top:6px}
+.expr::-webkit-scrollbar,.res::-webkit-scrollbar{display:none}
+.res{font-size:46px;font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:54px}
+.res.preview{opacity:.42}
+.res.err{font-size:16px;font-weight:500;color:var(--danger);white-space:normal;line-height:1.4;padding-top:10px}
+.res.pop{animation:pop .42s cubic-bezier(.22,1,.36,1)}
+@keyframes pop{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
+.res.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+/* keypad */
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px;border-radius:32px}
+.pad button{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:50px;padding:0 2px;cursor:pointer;
+  font-size:19px;font-weight:500;color:var(--ink);background:var(--key);touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -3px 6px -4px var(--shade),0 2px 4px -2px var(--shade);
+  transition:transform .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1),background-color .25s}
+.pad .fn{background:var(--key-fn);font-size:14.5px;min-height:40px}
+.pad .op{background:var(--key-op);font-size:22px}
+.pad .clr{color:var(--danger);font-weight:600;font-size:15px}
+.pad .eq{background:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));color:var(--accent-ink);font-size:26px}
+.pad .w2{grid-column:span 2}
+.pad sup{font-size:.62em;line-height:0}
+.pad button.down{transform:scale(.93);transition-duration:.09s;box-shadow:inset 0 2px 7px -2px var(--shade)}
+.glint{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,0) 62%);
+  transform:scale(.25);opacity:.9;animation:glint .6s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes glint{to{transform:scale(1);opacity:0}}
+
+/* content sheets */
+.sheet{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hint{margin:0;font-size:13px;color:var(--ink-2);line-height:1.45}
+label{font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:5px;min-width:0}
+input,textarea,select{font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:9px 12px;width:100%;min-width:0;transition:border-color .2s,background-color .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--c-curve);outline:none}
+textarea{resize:vertical;min-height:70px;line-height:1.45}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
+.out button{all:unset;box-sizing:border-box;cursor:pointer;background:var(--field);padding:9px 12px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;transition:background-color .25s}
+.out button:hover:not(:disabled){background:var(--key)}
+.out button:focus-visible{outline:2px solid var(--c-curve);outline-offset:-2px}
+.out button:disabled{cursor:default}
+.out .k{font-size:12.5px;color:var(--ink-2)}
+.out .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.out.flash .v{animation:flash .5s ease-out}
+@keyframes flash{from{opacity:.2}to{opacity:1}}
+.out .msg{grid-column:1/-1;margin:0;padding:10px 12px;background:var(--field);color:var(--danger);font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .4s cubic-bezier(.22,1,.36,1),background-color .2s}
+.btn:hover{background:var(--key)}
+.btn:active{transform:scale(.94);transition-duration:.08s}
+.top .btn.glass{border:0}
+.topbtns{display:flex;gap:8px;align-items:center}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}
+.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.iconbtn .steam{opacity:0;transition:opacity .35s}
+#wakeBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#wakeBtn[aria-pressed="true"] .steam{opacity:1;animation:steam 2.4s ease-in-out infinite}
+@keyframes steam{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-1.5px);opacity:.45}}
+.hist{display:flex;flex-direction:column;max-height:230px;overflow-y:auto}
+.hist button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:8px 6px;border-bottom:1px solid var(--line);border-radius:6px;min-width:0;transition:background-color .2s}
+.hist button:hover{background:var(--field)}
+.hist button span:first-child{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hist button span:last-child{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist button.new{animation:viewIn .4s cubic-bezier(.22,1,.36,1)}
+.hist .empty{font-size:14px;color:var(--ink-2);padding:2px}
+.dpanel{display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.22,1,.36,1)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:370px){.pad{gap:6px;padding:10px}.pad button{min-height:44px;font-size:17px}.pad .fn{min-height:38px;font-size:13px}.res{font-size:38px}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.glint{display:none}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top"><h1>Pocket Stats Calc</h1>
+    <div class="topbtns">
+      <button class="btn glass iconbtn" id="wakeBtn" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.5 2.8c-.7.9.7 1.8 0 2.7M12 2.8c-.7.9.7 1.8 0 2.7"/><path d="M5 8.5h11v5.2A5.3 5.3 0 0 1 10.7 19h-.4A5.3 5.3 0 0 1 5 13.7z"/><path d="M16 10h1.4a2.4 2.4 0 0 1 0 4.8H16"/></svg>
+      </button>
+      <button class="btn glass" id="soundBtn" aria-pressed="true">Sound on</button>
+    </div></header>
+
+  <nav class="seg glass" id="tabs" role="tablist">
+    <span class="pill"></span>
+    <button role="tab" id="tab-calc" aria-selected="true" data-view="calc">Calculator</button>
+    <button role="tab" id="tab-stats" aria-selected="false" data-view="stats">1-Var Stats</button>
+    <button role="tab" id="tab-dist" aria-selected="false" data-view="dist">Distributions</button>
+  </nav>
+
+  <section class="view" id="view-calc">
+    <div class="screen glass" aria-live="polite">
+      <div class="ind"><span class="tag" id="angle">DEG</span><span class="tag" id="memInd" hidden>M</span></div>
+      <div class="expr" id="expr"></div>
+      <div class="res" id="res">0</div>
+    </div>
+    <div class="pad glass" id="pad"></div>
+    <div class="sheet glass">
+      <div class="top"><h2>History</h2><button class="btn" id="clearHist">Clear</button></div>
+      <div class="hist" id="hist"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-stats" hidden>
+    <div class="sheet glass">
+      <h2>Data</h2>
+      <label for="data">Values (spaces, commas or new lines between them)
+        <textarea id="data" spellcheck="false"></textarea></label>
+      <label for="freq">Frequencies (optional, one for each value)
+        <textarea id="freq" spellcheck="false"></textarea></label>
+      <div class="actions"><button class="btn" id="exData">Load example</button><button class="btn" id="clrData">Clear</button></div>
+    </div>
+    <div class="sheet glass">
+      <h2>Results</h2>
+      <div class="out" id="statOut"></div>
+      <p class="hint">Quartiles use the TI-84 method. Tap a result to send it to the calculator.</p>
+    </div>
+  </section>
+
+  <section class="view" id="view-dist" hidden>
+    <nav class="seg glass" id="dtabs" role="tablist" style="--n:4">
+      <span class="pill"></span>
+      <button role="tab" data-d="binom" aria-selected="true">Binomial</button>
+      <button role="tab" data-d="pois" aria-selected="false">Poisson</button>
+      <button role="tab" data-d="norm" aria-selected="false">Normal</button>
+      <button role="tab" data-d="inv" aria-selected="false">Inverse</button>
+    </nav>
+    <div class="sheet glass">
+      <div class="dpanel" id="d-binom">
+        <h2>X ~ B(n, p)</h2>
+        <div class="row">
+          <label for="bn">n (trials)<input id="bn" inputmode="decimal" value="10"></label>
+          <label for="bp">p (success)<input id="bp" inputmode="decimal" value="0.3"></label>
+          <label for="bx">x<input id="bx" inputmode="decimal" value="4"></label>
+        </div>
+        <div class="out" id="bOut"></div>
+      </div>
+      <div class="dpanel" id="d-pois" hidden>
+        <h2>X ~ Po(λ)</h2>
+        <div class="row">
+          <label for="pl">λ (mean rate)<input id="pl" inputmode="decimal" value="3.5"></label>
+          <label for="px">x<input id="px" inputmode="decimal" value="2"></label>
+        </div>
+        <div class="out" id="pOut"></div>
+      </div>
+      <div class="dpanel" id="d-norm" hidden>
+        <h2>X ~ N(μ, σ²)</h2>
+        <div class="row">
+          <label for="nm">μ (mean)<input id="nm" inputmode="decimal" value="70"></label>
+          <label for="ns">σ (SD)<input id="ns" inputmode="decimal" value="8"></label>
+        </div>
+        <div class="row">
+          <label for="na">Lower bound a<input id="na" inputmode="decimal" value="60" placeholder="blank = −∞"></label>
+          <label for="nb">Upper bound b<input id="nb" inputmode="decimal" value="85" placeholder="blank = +∞"></label>
+        </div>
+        <div class="out" id="nOut"></div>
+        <p class="hint">Leave a bound blank for an open tail. Blank a with b = 85 gives P(X ≤ 85).</p>
+      </div>
+      <div class="dpanel" id="d-inv" hidden>
+        <h2>Inverse normal</h2>
+        <div class="row">
+          <label for="ia">Area<input id="ia" inputmode="decimal" value="0.95"></label>
+          <label for="im">μ<input id="im" inputmode="decimal" value="0"></label>
+          <label for="is">σ<input id="is" inputmode="decimal" value="1"></label>
+        </div>
+        <label for="it">The area is
+          <select id="it"><option value="left">to the left of x</option><option value="right">to the right of x</option><option value="centre">in the middle (±)</option></select></label>
+        <div class="out" id="iOut"></div>
+      </div>
+      <p class="hint">Inputs accept working too, like 1/6 or 3.5×2. Tap a result to send it to the calculator.</p>
+    </div>
+  </section>
+</div>
+<div class="toast glass" id="toast" role="status"></div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ================= maths ================= */
+class CalcError extends Error{constructor(kind,msg){super(msg);this.kind=kind}}
+const syn=m=>new CalcError('Syntax error',m), mth=m=>new CalcError('Math error',m);
+const isInt=Number.isInteger, mod=(a,b)=>((a%b)+b)%b;
+const LZ=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function gamma(x){
+  if(x<0.5) return Math.PI/(Math.sin(Math.PI*x)*gamma(1-x));
+  x-=1; let a=LZ[0]; const t=x+7.5; for(let i=1;i<9;i++) a+=LZ[i]/(x+i);
+  return Math.sqrt(2*Math.PI)*Math.pow(t,x+0.5)*Math.exp(-t)*a;
+}
+function lgamma(x){
+  if(x<0.5) return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lgamma(1-x);
+  x-=1; let a=LZ[0]; const t=x+7.5; for(let i=1;i<9;i++) a+=LZ[i]/(x+i);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+}
+function fact(n){
+  if(isInt(n)){
+    if(n<0) throw mth('Factorial of a negative whole number is undefined');
+    if(n>170) throw mth('Too large: x! only works up to 170!');
+    let r=1; for(let i=2;i<=n;i++) r*=i; return r;
+  }
+  return gamma(n+1);
+}
+function nCr(n,r){
+  if(!isInt(n)||!isInt(r)||n<0||r<0) throw mth('nCr needs whole numbers ≥ 0');
+  if(r>n) return 0;
+  r=Math.min(r,n-r); let v=1; for(let i=1;i<=r;i++) v=v*(n-r+i)/i;
+  return v<9e15?Math.round(v):v;
+}
+function nPr(n,r){
+  if(!isInt(n)||!isInt(r)||n<0||r<0) throw mth('nPr needs whole numbers ≥ 0');
+  if(r>n) return 0; let v=1; for(let i=0;i<r;i++) v*=(n-i); return v;
+}
+let deg=store.get('psc-deg',true), ans=store.get('psc-ans',0), mem=store.get('psc-mem',0);
+function trig(f,x){
+  if(deg){
+    if(f==='sin'&&mod(x,180)===0) return 0;
+    if(f==='cos'&&mod(x-90,180)===0) return 0;
+    if(f==='tan'){ if(mod(x,180)===0) return 0; if(mod(x-90,180)===0) throw mth('tan is undefined at 90°, 270°, …'); }
+    x=x*Math.PI/180;
+  }
+  const r=Math[f](x);
+  if(f==='tan'&&Math.abs(r)>1e15) throw mth('tan is undefined here');
+  return Math.abs(r)<1e-15?0:r;
+}
+function itrig(f,x){
+  if((f==='asin'||f==='acos')&&Math.abs(x)>1) throw mth(f.slice(1)+'⁻¹ needs a value between −1 and 1');
+  const r=Math[f](x); return deg?r*180/Math.PI:r;
+}
+const FN={
+  sin:x=>trig('sin',x),cos:x=>trig('cos',x),tan:x=>trig('tan',x),
+  asin:x=>itrig('asin',x),acos:x=>itrig('acos',x),atan:x=>itrig('atan',x),
+  ln:x=>{if(x<=0)throw mth('ln needs a positive number');return Math.log(x)},
+  log:x=>{if(x<=0)throw mth('log needs a positive number');return Math.log10(x)},
+  sqrt:x=>{if(x<0)throw mth('Square root of a negative number');return Math.sqrt(x)},
+  cbrt:Math.cbrt, abs:Math.abs
+};
+function power(b,e){
+  if(b===0&&e<0) throw mth('Division by zero');
+  if(b<0&&!isInt(e)){
+    // allow real odd roots, e.g. (−8)^(1/3) = −2 and (−8)^(2/3) = 4
+    for(let q=3;q<=99;q+=2){ const pq=e*q, r=Math.round(pq);
+      if(Math.abs(pq-r)<1e-9){ const m=Math.pow(-b,e); return Math.abs(r)%2===1?-m:m; } }
+    throw mth('That power of a negative number is not a real number');
+  }
+  return Math.pow(b,e);
+}
+
+/* ================= parser ================= */
+const WORDS=[['sin⁻¹','fn','asin'],['cos⁻¹','fn','acos'],['tan⁻¹','fn','atan'],['nCr','op','C'],['nPr','op','P'],['Ans','num','ans'],
+  ['sin','fn','sin'],['cos','fn','cos'],['tan','fn','tan'],['log','fn','log'],['abs','fn','abs'],['⁻¹','op','inv'],['ln','fn','ln'],
+  ['√','fn','sqrt'],['∛','fn','cbrt'],['π','num','pi'],['e','num','e'],['M','num','mem']];
+const OPS={'+':'+','-':'-','−':'-','×':'*','*':'*','÷':'/','/':'/','^':'^','(':'(',')':')','!':'!','²':'sq'};
+const CONST={pi:()=>Math.PI,e:()=>Math.E,ans:()=>ans,mem:()=>mem};
+function tokenize(s){
+  const out=[]; let i=0;
+  outer: while(i<s.length){
+    const c=s[i];
+    if(c===' '){i++;continue}
+    if(/[0-9.]/.test(c)){
+      let j=i; while(j<s.length&&/[0-9.]/.test(s[j])) j++;
+      let str=s.slice(i,j);
+      if((str.match(/\./g)||[]).length>1||str==='.') throw syn('"'+str+'" is not a valid number');
+      if(s[j]==='E'){
+        let k=j+1, sign='';
+        if(s[k]==='−'||s[k]==='-'){sign='-';k++} else if(s[k]==='+') k++;
+        let m=k; while(m<s.length&&/[0-9]/.test(s[m])) m++;
+        if(m===k) throw syn('Put a whole-number exponent after E, like 3E5');
+        str+='e'+sign+s.slice(k,m); j=m;
+      }
+      out.push({t:'num',v:parseFloat(str),s:str}); i=j; continue;
+    }
+    for(const [w,t,v] of WORDS){ if(s.startsWith(w,i)){ out.push({t,v,s:w}); i+=w.length; continue outer; } }
+    if(OPS[c]){ out.push({t:'op',v:OPS[c],s:c}); i++; continue; }
+    if(c==='E') throw syn('E needs a number in front, like 3E5');
+    throw syn('Unknown symbol "'+c+'"');
+  }
+  return out;
+}
+function evaluate(src){
+  const t=tokenize(src); let p=0;
+  const peek=()=>t[p], next=()=>t[p++], is=(k,v)=>k&&k.t==='op'&&k.v===v;
+  function expr(){ let v=mul(); while(is(peek(),'+')||is(peek(),'-')){ const o=next().v, r=mul(); v=o==='+'?v+r:v-r; } return v; }
+  function mul(){
+    let v=comb();
+    for(;;){
+      const k=peek(); if(!k) break;
+      if(is(k,'*')||is(k,'/')){ next(); const r=comb(); if(k.v==='/'){ if(r===0) throw mth('Division by zero'); v/=r; } else v*=r; }
+      else if(k.t==='num'||k.t==='fn'||is(k,'(')) v*=comb();
+      else break;
+    }
+    return v;
+  }
+  function comb(){ let v=unary(); while(is(peek(),'C')||is(peek(),'P')){ const o=next().v, r=unary(); v=o==='C'?nCr(v,r):nPr(v,r); } return v; }
+  function unary(){ const k=peek(); if(is(k,'-')||is(k,'+')){ next(); const v=unary(); return k.v==='-'?-v:v; } return pow(); }
+  function pow(){ let b=postfix(); if(is(peek(),'^')){ next(); b=power(b,unary()); } return b; }
+  function postfix(){
+    let v=primary();
+    for(;;){ const k=peek();
+      if(is(k,'!')){ next(); v=fact(v); }
+      else if(is(k,'sq')){ next(); v=v*v; }
+      else if(is(k,'inv')){ next(); if(v===0) throw mth('Division by zero'); v=1/v; }
+      else break; }
+    return v;
+  }
+  function primary(){
+    const k=next();
+    if(!k) throw syn('The expression ends too soon');
+    if(k.t==='num') return typeof k.v==='string'?CONST[k.v]():k.v;
+    if(k.t==='fn'){
+      if(!is(peek(),'(')) throw syn(k.s+' needs brackets, like '+k.s+'(30)');
+      next(); const v=expr(); if(!is(next(),')')) throw syn('Missing )'); return FN[k.v](v);
+    }
+    if(is(k,'(')){ const v=expr(); if(!is(next(),')')) throw syn('Missing )'); return v; }
+    throw syn('"'+k.s+'" is in the wrong place');
+  }
+  if(!t.length) throw syn('Nothing to calculate');
+  const v=expr();
+  if(p<t.length) throw syn('"'+t[p].s+'" is in the wrong place');
+  if(Number.isNaN(v)) throw mth('The result is undefined');
+  if(!Number.isFinite(v)) throw mth('The result is too large');
+  return v===0?0:parseFloat(v.toPrecision(15));
+}
+const openCount=s=>Math.max(0,(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length);
+const closeParens=s=>s+')'.repeat(openCount(s));
+function fmt(v){
+  if(v===0) return '0';
+  const a=Math.abs(v);
+  if(a>=1e10||a<1e-6){ let [m,e]=v.toExponential(9).split('e'); m=m.replace(/\.?0+$/,''); return m+'E'+e.replace('+',''); }
+  return String(parseFloat(v.toPrecision(10)));
+}
+function numToken(v){
+  let s=String(parseFloat(v.toPrecision(12))).replace('e+','E').replace('e-','E−');
+  return v<0?'('+s.replace('-','−')+')':s;
+}
+// read a number from a text box: plain numbers first, then calculator working like 1/6
+function readNum(str){
+  const s=str.trim(); if(s==='') return null;
+  const n=Number(s.replace(/−/g,'-')); if(Number.isFinite(n)) return n;
+  try{ return evaluate(closeParens(s)); }catch(e){ return NaN; }
+}
+
+/* ================= sound + touch feel ================= */
+let soundOn=store.get('psc-sound',true), actx=null;
+function audio(){
+  try{ if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); }
+       if(actx.state==='suspended') actx.resume(); }catch(e){ return null; }
+  return actx;
+}
+// mobile browsers only unlock audio on touchend/click, so unlock there too
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(soundOn) audio(); },{passive:true}));
+function sfx(kind){
+  if(!soundOn) return;
+  const a=audio(); if(!a||a.state!=='running') return;
+  try{
+    const t=a.currentTime, o=a.createOscillator(), g=a.createGain(), f=a.createBiquadFilter();
+    const c={key:[2100,1300,.04,.022],eq:[1050,700,.08,.03],err:[300,190,.13,.035],soft:[1700,1100,.035,.014]}[kind]||[2100,1300,.04,.022];
+    o.type='sine'; o.frequency.setValueAtTime(c[0],t); o.frequency.exponentialRampToValueAtTime(c[1],t+c[2]);
+    f.type='lowpass'; f.frequency.value=3600;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(c[3],t+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t+c[2]);
+    o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); o.stop(t+c[2]+0.02);
+  }catch(e){}
+}
+function syncSound(){ const b=$('soundBtn'); b.textContent=soundOn?'Sound on':'Sound off'; b.setAttribute('aria-pressed',String(soundOn)); }
+$('soundBtn').addEventListener('click',()=>{ soundOn=!soundOn; store.set('psc-sound',soundOn); syncSound(); if(soundOn){ audio(); setTimeout(()=>sfx('soft'),30); } });
+syncSound();
+function glint(b,x,y){
+  const r=b.getBoundingClientRect(), d=Math.max(r.width,r.height)*2, s=document.createElement('span');
+  s.className='glint'; s.style.width=s.style.height=d+'px';
+  s.style.left=((x??r.left+r.width/2)-r.left-d/2)+'px'; s.style.top=((y??r.top+r.height/2)-r.top-d/2)+'px';
+  b.appendChild(s); s.addEventListener('animationend',()=>s.remove());
+}
+function down(b,x,y){ b.classList.add('down'); b._t=performance.now(); glint(b,x,y); }
+function up(b){ if(!b||!b.classList.contains('down')) return; setTimeout(()=>b.classList.remove('down'),Math.max(0,90-(performance.now()-b._t))); }
+function replay(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1500); }
+
+/* ================= caffeine: keep the screen awake ================= */
+let wakeLock=null, wakeWanted=store.get('psc-wake',false);
+function syncWake(){ const b=$('wakeBtn'), on=!!wakeLock; b.setAttribute('aria-pressed',String(on)); b.title=on?'Screen is staying on (tap to allow sleep)':'Keep screen awake'; }
+async function acquireWake(){
+  try{ wakeLock=await navigator.wakeLock.request('screen');
+       wakeLock.addEventListener('release',()=>{ wakeLock=null; syncWake(); });
+       syncWake(); return true; }
+  catch(e){ wakeLock=null; syncWake(); return false; }
+}
+$('wakeBtn').addEventListener('click',async()=>{
+  if(!('wakeLock' in navigator)){ toast("This browser can't keep the screen on"); return; }
+  if(!wakeLock){
+    if(await acquireWake()){ wakeWanted=true; store.set('psc-wake',true); toast('Screen will stay on'); }
+    else toast("Your browser didn't allow keeping the screen on");
+  } else {
+    wakeWanted=false; store.set('psc-wake',false);
+    try{ await wakeLock.release(); }catch(e){} wakeLock=null; syncWake(); toast('Screen can sleep again');
+  }
+});
+// the lock drops whenever you leave the app, so take it back when you return
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&wakeWanted&&!wakeLock) acquireWake(); });
+if(wakeWanted&&'wakeLock' in navigator){
+  acquireWake().then(ok=>{ if(!ok) document.addEventListener('pointerdown',()=>{ if(wakeWanted&&!wakeLock) acquireWake(); },{once:true}); });
+}
+
+/* ================= calculator ================= */
+let history=store.get('psc-hist',[]), histNew=false;
+let toks=['10',' nCr ','3'], done=true;          // opens on a worked example; typing replaces it
+const exprEl=$('expr'), resEl=$('res'), pad=$('pad');
+const CONTINUES=['×','÷','+','−','^','!','²','⁻¹',' nCr ',' nPr '];
+const KEYS=[
+  ['DEG','fn','mode'],['MC','fn','mc'],['MR','fn','M'],['M+','fn','mplus'],['M−','fn','mminus'],
+  ['sin','fn','sin('],['cos','fn','cos('],['tan','fn','tan('],['ln','fn','ln('],['log','fn','log('],
+  ['sin<sup>−1</sup>','fn','sin⁻¹('],['cos<sup>−1</sup>','fn','cos⁻¹('],['tan<sup>−1</sup>','fn','tan⁻¹('],['e<sup>x</sup>','fn','e^('],['10<sup>x</sup>','fn','10^('],
+  ['x<sup>2</sup>','fn','²'],['x<sup>y</sup>','fn','^'],['√','fn','√('],['∛','fn','∛('],['x!','fn','!'],
+  ['nCr','fn',' nCr '],['nPr','fn',' nPr '],['|x|','fn','abs('],['x<sup>−1</sup>','fn','⁻¹'],['π','fn','π'],
+  ['(','fn','('],[')','fn',')'],['e','fn','e'],['×10<sup>x</sup>','fn','E'],['Ans','fn','Ans'],
+  ['7','','7'],['8','','8'],['9','','9'],['DEL','clr','del'],['AC','clr','ac'],
+  ['4','','4'],['5','','5'],['6','','6'],['×','op','×'],['÷','op','÷'],
+  ['1','','1'],['2','','2'],['3','','3'],['+','op','+'],['−','op','−'],
+  ['0','w2','0'],['.','','.'],['=','eq w2','eval']
+];
+const ARIA={'mode':'Switch degrees or radians','mc':'Memory clear','M':'Memory recall','mplus':'Add to memory','mminus':'Subtract from memory',
+  'sin⁻¹(':'inverse sine','cos⁻¹(':'inverse cosine','tan⁻¹(':'inverse tangent','e^(':'e to the power','10^(':'10 to the power','²':'squared','^':'to the power',
+  '⁻¹':'reciprocal','E':'times ten to the power','del':'Delete','ac':'All clear','eval':'Equals','abs(':'absolute value'};
+KEYS.forEach(([label,cls,val],i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=label; if(cls) b.className=cls; b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
+  if(ARIA[val]) b.setAttribute('aria-label',ARIA[val]);
+  pad.appendChild(b);
+});
+pad.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) press(b.dataset.v); });
+pad.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(!b) return; down(b,e.clientX,e.clientY); sfx(b.classList.contains('eq')?'eq':'key'); });
+['pointerup','pointercancel','pointerout'].forEach(ev=>pad.addEventListener(ev,e=>up(e.target.closest&&e.target.closest('button'))));
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled&&!b.closest('.pad')&&b.id!=='soundBtn') sfx('soft'); });
+
+function currentValue(){ const s=toks.join(''); return s.trim()?evaluate(closeParens(s)):ans; }
+function press(v){
+  try{
+    switch(v){
+      case 'mode': deg=!deg; store.set('psc-deg',deg); break;
+      case 'mc': mem=0; store.set('psc-mem',mem); toast('Memory cleared'); break;
+      case 'mplus': case 'mminus': {
+        const x=currentValue(); mem=parseFloat((mem+(v==='mplus'?x:-x)).toPrecision(15)); store.set('psc-mem',mem); toast('M = '+fmt(mem)); break; }
+      case 'del': done=false; toks.pop(); break;
+      case 'ac': toks=[]; done=false; break;
+      case 'eval': return run();
+      default:
+        if(done){ toks=CONTINUES.includes(v)?['Ans',v]:[v]; done=false; }
+        else toks.push(v);
+    }
+  }catch(err){ return showErr(err); }
+  render();
+}
+function run(){
+  const s=toks.join(''); if(!s.trim()) return;
+  try{
+    const v=evaluate(closeParens(s));
+    ans=v; store.set('psc-ans',ans);
+    toks=toks.concat(Array(openCount(s)).fill(')'));   // keep tokens so DEL still removes one piece at a time
+    history.unshift({e:toks.join(''),r:fmt(v),n:v}); history=history.slice(0,25); store.set('psc-hist',history); histNew=true;
+    done=true; render(v);
+  }catch(err){ showErr(err); }
+}
+function showErr(err){
+  exprEl.textContent=toks.join('');
+  resEl.className='res err'; resEl.textContent=(err.kind||'Error')+': '+err.message;
+  replay(resEl,'shake'); sfx('err');
+}
+function render(final){
+  $('angle').textContent=deg?'DEG':'RAD';
+  $('modeKey').textContent=deg?'DEG':'RAD';
+  $('memInd').hidden=mem===0;
+  const s=toks.join('');
+  exprEl.textContent=s; exprEl.scrollLeft=exprEl.scrollWidth;
+  if(final!==undefined){ resEl.className='res'; resEl.textContent=fmt(final); replay(resEl,'pop'); }
+  else if(!s){ resEl.className='res'; resEl.textContent='0'; }
+  else { let pv=''; try{ pv=fmt(evaluate(closeParens(s))); }catch(e){} resEl.className='res preview'; resEl.textContent=pv; }
+  renderHist();
+}
+function renderHist(){
+  const h=$('hist'); h.innerHTML='';
+  if(!history.length){ h.innerHTML='<div class="empty">Answers you work out land here. Tap one to reuse it.</div>'; return; }
+  history.forEach(it=>{
+    const b=document.createElement('button'), a=document.createElement('span'), c=document.createElement('span');
+    a.textContent=it.e; c.textContent='= '+it.r; b.append(a,c);
+    b.addEventListener('click',()=>insertNumber(it.n,false)); h.appendChild(b);
+  });
+  if(histNew){ h.firstChild.classList.add('new'); histNew=false; }
+}
+$('clearHist').addEventListener('click',()=>{ history=[]; store.set('psc-hist',history); renderHist(); });
+function insertNumber(v,goToCalc){
+  const t=numToken(v);
+  if(done||!toks.length){ toks=[t]; done=false; }
+  else { if(/[0-9.]$/.test(toks[toks.length-1])) toks.push('×'); toks.push(t); }   // stop 5 and 3.2 merging into 53.2
+  if(goToCalc) showView('calc');
+  render(); toast('Sent '+fmt(v)+' to the calculator');
+}
+document.addEventListener('keydown',e=>{
+  if($('view-calc').hidden||e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key, map={'*':'×','x':'×','/':'÷','-':'−','+':'+','^':'^','(':'(',')':')','!':'!','.':'.'};
+  let v=null;
+  if(/^[0-9]$/.test(k)) v=k; else if(map[k]) v=map[k];
+  else if(k==='Enter'||k==='=') v='eval'; else if(k==='Backspace') v='del'; else if(k==='Escape'||k==='Delete') v='ac';
+  if(!v) return;
+  e.preventDefault();
+  const b=[...pad.children].find(x=>x.dataset.v===v);
+  if(b){ down(b); setTimeout(()=>up(b),0); }
+  sfx(v==='eval'?'eq':'key'); press(v);
+});
+
+/* ================= tabs ================= */
+function showView(name){
+  const order=['calc','stats','dist'];
+  $('tabs').style.setProperty('--i',order.indexOf(name));
+  order.forEach(n=>{
+    const el=$('view-'+n), was=el.hidden; el.hidden=n!==name;
+    $('tab-'+n).setAttribute('aria-selected',String(n===name));
+    if(n===name&&was) replay(el,'enter');
+  });
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+const DIST=['binom','pois','norm','inv'];
+function showDist(d){
+  if(!DIST.includes(d)) d='binom';
+  $('dtabs').style.setProperty('--i',DIST.indexOf(d));
+  document.querySelectorAll('#dtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.d===d)));
+  DIST.forEach(x=>{ const el=$('d-'+x), was=el.hidden; el.hidden=x!==d; if(x===d&&was) replay(el,'enter'); });
+  store.set('psc-dist',d);
+}
+document.querySelectorAll('#dtabs button').forEach(b=>b.addEventListener('click',()=>showDist(b.dataset.d)));
+
+/* ================= result grids ================= */
+function fillOut(el,rows){
+  el.innerHTML='';
+  rows.forEach(([k,v,display])=>{
+    const b=document.createElement('button'), a=document.createElement('span'), c=document.createElement('span');
+    a.className='k'; a.textContent=k; c.className='v'; c.textContent=display!=null?display:(typeof v==='number'?fmt(v):v);
+    b.append(a,c);
+    if(typeof v==='number'&&Number.isFinite(v)) b.addEventListener('click',()=>insertNumber(v,true)); else b.disabled=true;
+    el.appendChild(b);
+  });
+  if(rows.length===1&&el.children.length) el.firstChild.style.gridColumn='1/-1';
+  if(rows.length) replay(el,'flash');
+}
+function errOut(el,m){ el.innerHTML=''; const p=document.createElement('p'); p.className='msg'; p.textContent=m; el.appendChild(p); }
+const fmtP=v=>v<=0?'0':v<1e-5?v.toExponential(4).replace('e','E'):String(Number(v.toFixed(6)));
+const clamp01=v=>Math.min(1,Math.max(0,v));
+
+/* ================= 1-var stats ================= */
+const EX_DATA='62 71 58 84 77 69 90 73 66 81 75 69 88 54 79';
+function parseList(str,what){
+  return str.split(/[\s,;]+/).filter(Boolean).map(p=>{
+    const n=readNum(p); if(!Number.isFinite(n)) throw new Error('"'+p+'" in '+what+' is not a number'); return n; });
+}
+function runStats(){
+  const out=$('statOut'); let xs,fs;
+  try{
+    xs=parseList($('data').value,'values');
+    const fr=$('freq').value.trim();
+    if(fr){ fs=parseList(fr,'frequencies');
+      if(fs.length!==xs.length) throw new Error('There are '+xs.length+' values but '+fs.length+' frequencies. Give one frequency per value.');
+      if(fs.some(f=>!isInt(f)||f<0)) throw new Error('Frequencies must be whole numbers, 0 or more.');
+    } else fs=xs.map(()=>1);
+  }catch(e){ errOut(out,e.message); return; }
+  const pairs=xs.map((x,i)=>[x,fs[i]]).filter(p=>p[1]>0).sort((a,b)=>a[0]-b[0]);
+  const n=pairs.reduce((a,p)=>a+p[1],0);
+  if(!n){ errOut(out,'Type or paste some numbers above to see their statistics.'); return; }
+  let sx=0,sx2=0; pairs.forEach(([x,f])=>{ sx+=f*x; sx2+=f*x*x; });
+  const mean=sx/n; let ss=0; pairs.forEach(([x,f])=>{ ss+=f*(x-mean)**2; });
+  // order statistics straight from the frequency table, so big data never has to be expanded
+  const cum=[]; let acc=0; pairs.forEach(p=>{ acc+=p[1]; cum.push(acc); });
+  const at=i=>{ let lo=0,hi=cum.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(cum[m]>i) hi=m; else lo=m+1; } return pairs[lo][0]; };
+  const medOf=(start,len)=>{ const m=start+Math.floor(len/2); return len%2?at(m):(at(m-1)+at(m))/2; };
+  const half=Math.floor(n/2), med=medOf(0,n);
+  const q1=n>1?medOf(0,half):at(0), q3=n>1?medOf(n%2?half+1:half,half):at(0);
+  const counts=new Map(); pairs.forEach(([x,f])=>counts.set(x,(counts.get(x)||0)+f));
+  let maxC=0; counts.forEach(c=>{ if(c>maxC) maxC=c; });
+  const modes=[...counts].filter(([,c])=>c===maxC).map(([x])=>x);
+  const noMode=counts.size>1&&modes.length===counts.size;
+  const min=pairs[0][0], max=pairs[pairs.length-1][0], s2=n>1?ss/(n-1):NaN;
+  fillOut(out,[
+    ['n',n],['x̄ (mean)',mean],
+    ['Σx',sx],['Σx²',sx2],
+    ['Sx (sample SD)',n>1?Math.sqrt(s2):'—'],['σx (population SD)',Math.sqrt(ss/n)],
+    ['s² (sample var.)',n>1?s2:'—'],['σ² (pop. var.)',ss/n],
+    ['Min',min],['Max',max],
+    ['Q1',q1],['Q3',q3],
+    ['Median',med],['IQR',q3-q1],
+    ['Range',max-min],['Mode',noMode?'none':modes.length===1?modes[0]:modes.map(fmt).join(', ')]
+  ]);
+  
+}
+$('data').value=store.get('psc-data',EX_DATA); $('freq').value=store.get('psc-freq','');
+let st; ['data','freq'].forEach(id=>$(id).addEventListener('input',()=>{ store.set('psc-'+id,$(id).value); clearTimeout(st); st=setTimeout(runStats,120); }));
+$('exData').addEventListener('click',()=>{ $('data').value=EX_DATA; $('freq').value=''; store.set('psc-data',EX_DATA); store.set('psc-freq',''); runStats(); });
+$('clrData').addEventListener('click',()=>{ $('data').value=''; $('freq').value=''; store.set('psc-data',''); store.set('psc-freq',''); runStats(); });
+
+/* ================= distributions ================= */
+function erfc(x){
+  const z=Math.abs(x), t=1/(1+0.5*z);
+  const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?r:2-r;
+}
+const Phi=z=>0.5*erfc(-z/Math.SQRT2);
+function invPhi(p){
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425; let q,r,x;
+  if(p<pl){ q=Math.sqrt(-2*Math.log(p)); x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  else if(p<=1-pl){ q=p-0.5; r=q*q; x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  else { q=Math.sqrt(-2*Math.log(1-p)); x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const e=Phi(x)-p, u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);
+  return x-u/(1+x*u/2);
+}
+const num=id=>readNum($(id).value);
+function binPmf(n,p,k){
+  if(k<0||k>n) return 0; if(p===0) return k===0?1:0; if(p===1) return k===n?1:0;
+  return Math.exp(lgamma(n+1)-lgamma(k+1)-lgamma(n-k+1)+k*Math.log(p)+(n-k)*Math.log(1-p));
+}
+function binCdf(n,p,k){ if(k<0) return 0; if(k>=n) return 1; let s=0; for(let i=0;i<=k;i++) s+=binPmf(n,p,i); return clamp01(s); }
+function poiPmf(l,k){ if(k<0) return 0; if(l===0) return k===0?1:0; return Math.exp(-l+k*Math.log(l)-lgamma(k+1)); }
+function poiCdf(l,k){ if(k<0) return 0; let s=0; for(let i=0;i<=k;i++) s+=poiPmf(l,i); return clamp01(s); }
+function probRows(pmf,cdf,x){
+  const eq=pmf(x), le=cdf(x), lt=cdf(x-1), ge=clamp01(1-lt), gt=clamp01(1-le);
+  return [['P(X = '+x+')',eq,fmtP(eq)],['P(X ≤ '+x+')',le,fmtP(le)],['P(X < '+x+')',lt,fmtP(lt)],['P(X ≥ '+x+')',ge,fmtP(ge)],['P(X > '+x+')',gt,fmtP(gt)]];
+}
+function runBinom(){
+  const n=num('bn'), p=num('bp'), x=num('bx'), el=$('bOut');
+  if(!isInt(n)||n<0) return errOut(el,'n must be a whole number, 0 or more.');
+  if(n>1e6) return errOut(el,'n is too large for this tool (1,000,000 max).');
+  if(!(p>=0&&p<=1)) return errOut(el,'p must be between 0 and 1.');
+  if(!isInt(x)||x<0) return errOut(el,'x must be a whole number, 0 or more.');
+  fillOut(el,[...probRows(k=>binPmf(n,p,k),k=>binCdf(n,p,k),x),['Mean np',n*p],['SD √(np(1−p))',Math.sqrt(n*p*(1-p))],['Variance',n*p*(1-p)]]);
+}
+function runPois(){
+  const l=num('pl'), x=num('px'), el=$('pOut');
+  if(!(l>=0)) return errOut(el,'λ must be 0 or more.');
+  if(!isInt(x)||x<0) return errOut(el,'x must be a whole number, 0 or more.');
+  if(x>1e6) return errOut(el,'x is too large for this tool.');
+  fillOut(el,[...probRows(k=>poiPmf(l,k),k=>poiCdf(l,k),x),['Mean λ',l],['SD √λ',Math.sqrt(l)],['Variance',l]]);
+}
+function runNorm(){
+  const m=num('nm'), s=num('ns'), a=num('na'), b=num('nb'), el=$('nOut');
+  if(m===null||Number.isNaN(m)) return errOut(el,'Enter a mean μ.');
+  if(!(s>0)) return errOut(el,'σ must be greater than 0.');
+  if(Number.isNaN(a)||Number.isNaN(b)) return errOut(el,'Bounds must be numbers, or left blank.');
+  if(a!==null&&b!==null&&a>b) return errOut(el,'Lower bound a is bigger than upper bound b.');
+  const za=a===null?-Infinity:(a-m)/s, zb=b===null?Infinity:(b-m)/s;
+  const pr=clamp01((b===null?1:Phi(zb))-(a===null?0:Phi(za)));
+  const lab=a===null&&b===null?'P(−∞ < X < ∞)':a===null?'P(X ≤ '+fmt(b)+')':b===null?'P(X ≥ '+fmt(a)+')':'P('+fmt(a)+' ≤ X ≤ '+fmt(b)+')';
+  const rows=[[lab,pr,fmtP(pr)],['Outside that range',clamp01(1-pr),fmtP(clamp01(1-pr))]];
+  if(a!==null) rows.push(['z for a',za,za.toFixed(4)]);
+  if(b!==null) rows.push(['z for b',zb,zb.toFixed(4)]);
+  fillOut(el,rows);
+}
+function runInv(){
+  const p=num('ia'), m=num('im'), s=num('is'), t=$('it').value, el=$('iOut');
+  if(!(p>0&&p<1)) return errOut(el,'Area must be between 0 and 1 (not 0 or 1 itself).');
+  if(m===null||Number.isNaN(m)) return errOut(el,'Enter a mean μ.');
+  if(!(s>0)) return errOut(el,'σ must be greater than 0.');
+  if(t==='centre'){
+    const z=invPhi((1+p)/2);
+    fillOut(el,[['Lower x',m-z*s,(m-z*s).toFixed(4)],['Upper x',m+z*s,(m+z*s).toFixed(4)],['z (±)',z,z.toFixed(4)],['Each tail',(1-p)/2,fmtP((1-p)/2)]]);
+  } else { const z=invPhi(t==='left'?p:1-p); fillOut(el,[['x',m+z*s,(m+z*s).toFixed(4)],['z',z,z.toFixed(4)]]); }
+}
+['bn','bp','bx'].forEach(id=>$(id).addEventListener('input',runBinom));
+['pl','px'].forEach(id=>$(id).addEventListener('input',runPois));
+['nm','ns','na','nb'].forEach(id=>$(id).addEventListener('input',runNorm));
+['ia','im','is'].forEach(id=>$(id).addEventListener('input',runInv)); $('it').addEventListener('change',runInv);
+
+/* ================= start ================= */
+render(); runStats(); runBinom(); runPois(); runNorm(); runInv(); showDist(store.get('psc-dist','binom'));
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
