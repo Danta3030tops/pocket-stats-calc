@@ -45,6 +45,8 @@ body{background:#000;min-height:100vh;color:var(--ink);font-family:var(--font);f
 #view-calc{flex:1}
 #view-calc .screen{flex:1}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:#000;padding-block:8px;margin-block:-8px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:#000}
 header.top #tabs{flex:1;max-width:240px;padding:3px}
 header.top #tabs .pill{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n))}
 header.top #tabs button{font-size:14px;padding:9px 2px}
@@ -138,6 +140,8 @@ button,input,textarea,select{font-family:inherit}
 .signed input{flex:1;min-width:0}
 .pm{flex:none;width:46px;border-radius:12px;border:1px solid var(--line);background:#333335;color:#fff;font-size:20px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
 .pm:active{background:#5c5c5f}
+
+.out .civ{grid-column:1/-1;margin:0;padding:12px;background:#2c2c2e;color:#f1a03a;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
 
 /* content sheets */
 .sheet{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -249,6 +253,34 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
       <div class="zfig" id="zfig" aria-hidden="true"></div>
       <div class="out" id="zOut"></div>
       <p class="hint">Type a z-score to get its areas, or type an area to get z back. Tap a result to send it to the calculator.</p>
+    </div>
+    <div class="sheet glass">
+      <h2>Confidence interval</h2>
+      <nav class="seg inner" id="ctabs" role="tablist" style="--n:2">
+        <span class="pill"></span>
+        <button role="tab" data-c="mean" aria-selected="true">Mean</button>
+        <button role="tab" data-c="prop" aria-selected="false">Proportion</button>
+      </nav>
+      <div class="row">
+        <label for="cl">Confidence level (%)<input id="cl" inputmode="decimal" value="95"></label>
+        <label for="cz">z* (critical value)<input id="cz" inputmode="decimal" value="1.96"></label>
+      </div>
+      <div class="dpanel" id="ci-mean">
+        <div class="row"><label for="cm">x̄ (sample mean)<input id="cm" inputmode="decimal" value="73.07"></label></div>
+        <div class="row">
+          <label for="cs">σ (or s if n is large)<input id="cs" inputmode="decimal" value="10.5"></label>
+          <label for="cn">n<input id="cn" inputmode="decimal" value="36"></label>
+        </div>
+      </div>
+      <div class="dpanel" id="ci-prop" hidden>
+        <div class="row">
+          <label for="cp">p̂ (or x/n, like 45/120)<input id="cp" inputmode="decimal" value="45/120"></label>
+          <label for="cpn">n<input id="cpn" inputmode="decimal" value="120"></label>
+        </div>
+      </div>
+      <label for="ce">Margin of error you want (optional, gives the sample size)<input id="ce" inputmode="decimal" placeholder="e.g. 2"></label>
+      <div class="out" id="cOut"></div>
+      <p class="hint" id="cHint"></p>
     </div>
     <div class="sheet glass">
       <h2>Cumulative z table, P(Z ≤ z)</h2>
@@ -707,7 +739,7 @@ function fillOut(el,rows){
     if(typeof v==='number'&&Number.isFinite(v)) b.addEventListener('click',()=>insertNumber(v,true)); else b.disabled=true;
     el.appendChild(b);
   });
-  if(rows.length===1&&el.children.length) el.firstChild.style.gridColumn='1/-1';
+  if(rows.length%2===1&&el.children.length) el.lastChild.style.gridColumn='1/-1';
   if(rows.length) replay(el,'flash');
 }
 function errOut(el,m){ el.innerHTML=''; const p=document.createElement('p'); p.className='msg'; p.textContent=m; el.appendChild(p); }
@@ -917,7 +949,60 @@ new ResizeObserver(()=>{ if(!$('view-z').hidden) drawZ(zLast); }).observe($('zfi
 buildZTable();
 document.querySelector('#tab-z').addEventListener('click',()=>requestAnimationFrame(()=>runZ('z')));
 
-['zz','nm','na','nb','im'].forEach(id=>{
+/* ================= confidence intervals ================= */
+let ciMode=store.get('psc-ci','mean');
+const f4=v=>String(Number(v.toFixed(4))).replace('-','−');
+const zFromLevel=L=>invPhi(1-(1-L/100)/2);
+const trimZ=z=>String(Number(z.toFixed(3)));          // 95% gives 1.96, 90% gives 1.645, 99% gives 2.576
+function showCI(m){
+  ciMode=m==='prop'?'prop':'mean'; store.set('psc-ci',ciMode);
+  $('ctabs').style.setProperty('--i',ciMode==='mean'?0:1);
+  document.querySelectorAll('#ctabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.c===ciMode)));
+  $('ci-mean').hidden=ciMode!=='mean'; $('ci-prop').hidden=ciMode!=='prop';
+  $('cHint').textContent=ciMode==='mean'
+    ?'Formula: x̄ ± z* × σ/√n. Sample size: n = (z* × σ ÷ E)², rounded up. Change the level to get z*, or type z* to get the level.'
+    :'Formula: p̂ ± z* × √(p̂(1 − p̂)/n). Sample size: n = z*² × p̂(1 − p̂) ÷ E², rounded up. Use p̂ = 0.5 if you have no estimate.';
+  runCI();
+}
+document.querySelectorAll('#ctabs button').forEach(b=>b.addEventListener('click',()=>showCI(b.dataset.c)));
+$('cl').addEventListener('input',()=>{ const L=readNum($('cl').value); if(L>0&&L<100) $('cz').value=trimZ(zFromLevel(L)); runCI(); });
+$('cz').addEventListener('input',()=>{ const z=readNum($('cz').value); if(z>0) $('cl').value=String(Number(((2*Phi(z)-1)*100).toFixed(2))); runCI(); });
+['cm','cs','cn','cp','cpn','ce'].forEach(id=>$(id).addEventListener('input',runCI));
+function runCI(){
+  const el=$('cOut'), z=readNum($('cz').value), L=readNum($('cl').value), E=readNum($('ce').value);
+  if(!(z>0)) return errOut(el,'Type a confidence level like 95, or a z* value like 1.96.');
+  const alpha=1-(2*Phi(z)-1);
+  let se, mid, need=null;
+  if(ciMode==='mean'){
+    const m=readNum($('cm').value), sd=readNum($('cs').value), n=readNum($('cn').value);
+    if(m===null||Number.isNaN(m)) return errOut(el,'Type the sample mean x̄.');
+    if(!(sd>0)) return errOut(el,'σ must be greater than 0.');
+    if(!(n>0)) return errOut(el,'n must be greater than 0.');
+    se=sd/Math.sqrt(n); mid=m;
+    if(E>0) need=Math.ceil(((z*sd/E)**2)-1e-9);
+  } else {
+    const ph=readNum($('cp').value), n=readNum($('cpn').value);
+    if(!(ph>=0&&ph<=1)) return errOut(el,'p̂ must be between 0 and 1. You can type it as x/n, like 45/120.');
+    if(!(n>0)) return errOut(el,'n must be greater than 0.');
+    se=Math.sqrt(ph*(1-ph)/n); mid=ph;
+    if(E>0) need=Math.ceil((z*z*ph*(1-ph)/(E*E))-1e-9);
+  }
+  const moe=z*se, lo=mid-moe, hi=mid+moe;
+  const rows=[
+    ['Confidence level',(2*Phi(z)-1)*100,String(Number(((2*Phi(z)-1)*100).toFixed(2)))+'%'],['z*',z,String(z)],
+    ['α',alpha,f4(alpha)],['α/2',alpha/2,f4(alpha/2)],
+    [ciMode==='mean'?'Std error σ/√n':'Std error √(p̂q̂/n)',se,f4(se)],['Margin of error',moe,f4(moe)],
+    ['Lower limit',lo,f4(lo)],['Upper limit',hi,f4(hi)]
+  ];
+  if(ciMode==='prop') rows.splice(2,0,['p̂',mid,f4(mid)],['q̂ = 1 − p̂',1-mid,f4(1-mid)]);
+  if(need!==null) rows.push(['Sample size needed',need,String(need)]);
+  fillOut(el,rows);
+  const iv=document.createElement('p'); iv.className='civ';
+  iv.textContent=(L>0&&L<100?String(Number(L.toFixed(2)))+'% CI: ':'CI: ')+'('+f4(lo)+', '+f4(hi)+')';
+  el.appendChild(iv);
+}
+
+['zz','nm','na','nb','im','cm'].forEach(id=>{
   const inp=$(id), wrap=document.createElement('div'), b=document.createElement('button');
   wrap.className='signed'; inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
   b.type='button'; b.className='pm'; b.textContent='±'; b.setAttribute('aria-label','Switch between negative and positive');
@@ -930,6 +1015,7 @@ document.querySelector('#tab-z').addEventListener('click',()=>requestAnimationFr
   wrap.appendChild(b);
 });
 
+showCI(ciMode);
 render(); runStats(); runBinom(); runPois(); runNorm(); runInv(); showDist(store.get('psc-dist','binom'));
 })();
 </script>
