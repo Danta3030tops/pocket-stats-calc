@@ -133,6 +133,12 @@ button,input,textarea,select{font-family:inherit}
 .ztab tr.band th{background:#2a2a2c}
 .ztab tr.band td.hl{background:#f1a03a}
 
+/* +/- button for boxes that can be negative (the iPhone number keyboard has no minus key) */
+.signed{display:flex;gap:6px}
+.signed input{flex:1;min-width:0}
+.pm{flex:none;width:46px;border-radius:12px;border:1px solid var(--line);background:#333335;color:#fff;font-size:20px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
+.pm:active{background:#5c5c5f}
+
 /* content sheets */
 .sheet{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .hint{margin:0;font-size:13px;color:var(--ink-2);line-height:1.45}
@@ -890,6 +896,7 @@ function runZ(from){
   } else {
     z=readNum($('zz').value);
     if(z===null) return errOut(el,'Type a z-score, like 1.96 or −1.23.');
+    if(/^[−-]$/.test($('zz').value.trim())) return errOut(el,'Now type the number after the minus sign.');
     if(!Number.isFinite(z)) return errOut(el,'That is not a number.');
     $('za').value='';
   }
@@ -909,6 +916,19 @@ $('ztab').addEventListener('click',e=>{ const td=e.target.closest('td'); if(!td)
 new ResizeObserver(()=>{ if(!$('view-z').hidden) drawZ(zLast); }).observe($('zfig'));
 buildZTable();
 document.querySelector('#tab-z').addEventListener('click',()=>requestAnimationFrame(()=>runZ('z')));
+
+['zz','nm','na','nb','im'].forEach(id=>{
+  const inp=$(id), wrap=document.createElement('div'), b=document.createElement('button');
+  wrap.className='signed'; inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
+  b.type='button'; b.className='pm'; b.textContent='±'; b.setAttribute('aria-label','Switch between negative and positive');
+  b.addEventListener('pointerdown',e=>e.preventDefault());   // keep the keyboard open
+  b.addEventListener('click',()=>{
+    const v=inp.value.trim();
+    inp.value=/^[−-]/.test(v)?v.replace(/^[−-]/,''):'−'+v;
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  wrap.appendChild(b);
+});
 
 render(); runStats(); runBinom(); runPois(); runNorm(); runInv(); showDist(store.get('psc-dist','binom'));
 })();
