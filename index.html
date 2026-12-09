@@ -1,8 +1,9 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Pocket Stats Calc</title>
+<meta name="claude:search" content="An ad-free scientific calculator for statistics practice with nCr, nPr, factorials, trig and logs. It also works out one-variable statistics and binomial, Poisson and normal probabilities. Frosted glass keys in the style of the iPhone calculator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Ad-free scientific calculator with stats and probability tools.">
 <meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
@@ -18,6 +19,7 @@
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;overscroll-behavior-y:none}
+img{max-width:100%}
 
 /* Layout: one handheld-width column on a quiet tonal ground; glass only on the control layer (tabs, screen, keypad). */
 :root{
@@ -88,27 +90,27 @@ button,input,textarea,select{font-family:inherit}
 .screen{border-radius:28px;padding:14px 20px 16px;min-height:150px;display:flex;flex-direction:column;gap:2px}
 .ind{display:flex;gap:6px;min-height:20px}
 .tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--ink-2);padding:2px 9px;border-radius:999px;background:var(--field)}
-.expr{font-size:19px;color:var(--ink-2);min-height:28px;overflow-x:auto;white-space:nowrap;text-align:right;scrollbar-width:none;padding-top:6px}
-.expr::-webkit-scrollbar,.res::-webkit-scrollbar{display:none}
-.res{font-size:46px;font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:54px}
-.res.preview{opacity:.42}
-.res.err{font-size:16px;font-weight:500;color:var(--danger);white-space:normal;line-height:1.4;padding-top:10px}
-.res.pop{animation:pop .42s cubic-bezier(.22,1,.36,1)}
+.sub{font-size:21px;font-weight:400;color:var(--ink-2);min-height:30px;line-height:1.4;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:4px;font-variant-numeric:tabular-nums}
+.sub.err{color:var(--danger);font-size:15px;font-weight:500;white-space:normal}
+.main{--fs:56px;font-size:var(--fs);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:66px}
+.sub::-webkit-scrollbar,.main::-webkit-scrollbar{display:none}
+.main.pop{animation:pop .42s cubic-bezier(.22,1,.36,1)}
 @keyframes pop{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
-.res.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+.main.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 
 /* keypad */
-.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px;border-radius:32px}
-.pad button{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:50px;padding:0 2px;cursor:pointer;
-  font-size:19px;font-weight:500;color:var(--ink);background:var(--key);touch-action:manipulation;
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:12px;border-radius:32px}
+.pad .gap{margin-top:8px}
+.pad button{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:62px;padding:0 2px;cursor:pointer;
+  font-size:30px;font-weight:400;color:var(--ink);background:var(--key);touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
   box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -3px 6px -4px var(--shade),0 2px 4px -2px var(--shade);
   transition:transform .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1),background-color .25s}
-.pad .fn{background:var(--key-fn);font-size:14.5px;min-height:40px}
-.pad .op{background:var(--key-op);font-size:22px}
-.pad .clr{color:var(--danger);font-weight:600;font-size:15px}
-.pad .eq{background:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));color:var(--accent-ink);font-size:26px}
+.pad .fn{background:var(--key-fn);font-size:14px;font-weight:500;min-height:36px}
+.pad .op{background:var(--key-op);font-size:32px}
+.pad .clr{color:var(--danger);font-weight:600;font-size:18px}
+.pad .eq{background:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));color:var(--accent-ink);font-size:34px}
 .pad .w2{grid-column:span 2}
 .pad sup{font-size:.62em;line-height:0}
 .pad button.down{transform:scale(.93);transition-duration:.09s;box-shadow:inset 0 2px 7px -2px var(--shade)}
@@ -158,7 +160,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;
   transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.22,1,.36,1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-@media (max-width:370px){.pad{gap:6px;padding:10px}.pad button{min-height:44px;font-size:17px}.pad .fn{min-height:38px;font-size:13px}.res{font-size:38px}}
+@media (max-width:370px){.pad{gap:6px;padding:10px}.pad button{min-height:54px;font-size:26px}.pad .fn{min-height:34px;font-size:12.5px}.main{--fs:48px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.glint{display:none}}
 </style>
 </head>
@@ -183,8 +185,8 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
   <section class="view" id="view-calc">
     <div class="screen glass" aria-live="polite">
       <div class="ind"><span class="tag" id="angle">DEG</span><span class="tag" id="memInd" hidden>M</span></div>
-      <div class="expr" id="expr"></div>
-      <div class="res" id="res">0</div>
+      <div class="sub" id="sub"></div>
+      <div class="main" id="main">0</div>
     </div>
     <div class="pad glass" id="pad"></div>
     <div class="sheet glass">
@@ -495,7 +497,7 @@ if(wakeWanted&&'wakeLock' in navigator){
 /* ================= calculator ================= */
 let history=store.get('psc-hist',[]), histNew=false;
 let toks=['10',' nCr ','3'], done=true;          // opens on a worked example; typing replaces it
-const exprEl=$('expr'), resEl=$('res'), pad=$('pad');
+const subEl=$('sub'), mainEl=$('main'), pad=$('pad');
 const CONTINUES=['×','÷','+','−','^','!','²','⁻¹',' nCr ',' nPr '];
 const KEYS=[
   ['DEG','fn','mode'],['MC','fn','mc'],['MR','fn','M'],['M+','fn','mplus'],['M−','fn','mminus'],
@@ -514,7 +516,7 @@ const ARIA={'mode':'Switch degrees or radians','mc':'Memory clear','M':'Memory r
   '⁻¹':'reciprocal','E':'times ten to the power','del':'Delete','ac':'All clear','eval':'Equals','abs(':'absolute value'};
 KEYS.forEach(([label,cls,val],i)=>{
   const b=document.createElement('button');
-  b.innerHTML=label; if(cls) b.className=cls; b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
+  b.innerHTML=label; if(cls) b.className=cls; if(/^[0-9.]$|^(del|ac|eval|×|÷|\+|−)$/.test(val)) b.classList.add('num'); if(i>=30&&i<=34) b.classList.add('gap'); b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
   if(ARIA[val]) b.setAttribute('aria-label',ARIA[val]);
   pad.appendChild(b);
 });
@@ -552,21 +554,34 @@ function run(){
   }catch(err){ showErr(err); }
 }
 function showErr(err){
-  exprEl.textContent=toks.join('');
-  resEl.className='res err'; resEl.textContent=(err.kind||'Error')+': '+err.message;
-  replay(resEl,'shake'); sfx('err');
+  mainEl.className='main'; mainEl.textContent=toks.join(''); fit();
+  subEl.className='sub err'; subEl.textContent=(err.kind||'Error')+': '+err.message;
+  replay(mainEl,'shake'); sfx('err');
 }
+// iPhone style: what you type is the big line, the live answer is small above it.
+// After = the answer becomes the big line and your working moves up small.
 function render(final){
   $('angle').textContent=deg?'DEG':'RAD';
   $('modeKey').textContent=deg?'DEG':'RAD';
   $('memInd').hidden=mem===0;
   const s=toks.join('');
-  exprEl.textContent=s; exprEl.scrollLeft=exprEl.scrollWidth;
-  if(final!==undefined){ resEl.className='res'; resEl.textContent=fmt(final); replay(resEl,'pop'); }
-  else if(!s){ resEl.className='res'; resEl.textContent='0'; }
-  else { let pv=''; try{ pv=fmt(evaluate(closeParens(s))); }catch(e){} resEl.className='res preview'; resEl.textContent=pv; }
+  subEl.className='sub'; mainEl.className='main';
+  if(final!==undefined){ subEl.textContent=s; mainEl.textContent=fmt(final); fit(); replay(mainEl,'pop'); }
+  else if(done&&s){ let v=''; try{ v=fmt(evaluate(closeParens(s))); }catch(e){} subEl.textContent=s; mainEl.textContent=v||s; fit(); }
+  else if(!s){ subEl.textContent=''; mainEl.textContent='0'; fit(); }
+  else { let pv=''; try{ pv=fmt(evaluate(closeParens(s))); }catch(e){}
+    mainEl.textContent=s; subEl.textContent=pv&&pv!==s?'= '+pv:''; fit(); }
+  subEl.scrollLeft=subEl.scrollWidth;
   renderHist();
 }
+// shrink the big line to fit, like the iPhone does, then scroll to the end if it is still too long
+function fit(){
+  const max=innerWidth<=370?48:56, min=26; let f=max;
+  mainEl.style.setProperty('--fs',f+'px');
+  while(mainEl.scrollWidth>mainEl.clientWidth+1&&f>min){ f-=2; mainEl.style.setProperty('--fs',f+'px'); }
+  mainEl.scrollLeft=mainEl.scrollWidth;
+}
+addEventListener('resize',()=>fit());
 function renderHist(){
   const h=$('hist'); h.innerHTML='';
   if(!history.length){ h.innerHTML='<div class="empty">Answers you work out land here. Tap one to reuse it.</div>'; return; }
