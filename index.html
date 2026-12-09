@@ -143,6 +143,13 @@ button,input,textarea,select{font-family:inherit}
 
 .out .civ{grid-column:1/-1;margin:0;padding:12px;background:#2c2c2e;color:#f1a03a;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
 
+.hyp{margin:0;padding:10px 12px;border-radius:12px;background:#2c2c2e;font-size:16px;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 24px}
+.hyp b{font-weight:600;color:#f1a03a}
+.out .verdict{grid-column:1/-1;margin:0;padding:12px;background:#2c2c2e;font-size:17px;font-weight:600;text-align:center}
+.out .verdict.rej{color:#f1a03a}
+.out .verdict.keep{color:#fff}
+#ttabs button,#hsrc button{font-size:13px}
+
 /* content sheets */
 .sheet{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .hint{margin:0;font-size:13px;color:var(--ink-2);line-height:1.45}
@@ -281,6 +288,48 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
       <label for="ce">Margin of error you want (optional, gives the sample size)<input id="ce" inputmode="decimal" placeholder="e.g. 2"></label>
       <div class="out" id="cOut"></div>
       <p class="hint" id="cHint"></p>
+    </div>
+    <div class="sheet glass">
+      <h2>Hypothesis test (z)</h2>
+      <nav class="seg inner" id="ttabs" role="tablist" style="--n:3">
+        <span class="pill"></span>
+        <button role="tab" data-t="left" aria-selected="false">Left tail</button>
+        <button role="tab" data-t="two" aria-selected="true">Two tail</button>
+        <button role="tab" data-t="right" aria-selected="false">Right tail</button>
+      </nav>
+      <p class="hyp" id="hyp"></p>
+      <div class="row">
+        <label for="ha">Significance level α<input id="ha" inputmode="decimal" value="0.05"></label>
+      </div>
+      <nav class="seg inner" id="hsrc" role="tablist" style="--n:3">
+        <span class="pill"></span>
+        <button role="tab" data-s="z" aria-selected="true">I have z</button>
+        <button role="tab" data-s="mean" aria-selected="false">Mean</button>
+        <button role="tab" data-s="prop" aria-selected="false">Proportion</button>
+      </nav>
+      <div class="dpanel" id="hs-z">
+        <div class="row"><label for="hz">Test statistic z<input id="hz" inputmode="decimal" value="2.1"></label></div>
+      </div>
+      <div class="dpanel" id="hs-mean" hidden>
+        <div class="row">
+          <label for="hm">x̄ (sample mean)<input id="hm" inputmode="decimal" value="52.3"></label>
+          <label for="hmu">μ₀ (claimed mean)<input id="hmu" inputmode="decimal" value="50"></label>
+        </div>
+        <div class="row">
+          <label for="hsd">σ (or s if n is large)<input id="hsd" inputmode="decimal" value="8"></label>
+          <label for="hn">n<input id="hn" inputmode="decimal" value="40"></label>
+        </div>
+      </div>
+      <div class="dpanel" id="hs-prop" hidden>
+        <div class="row">
+          <label for="hp">p̂ (or x/n, like 58/100)<input id="hp" inputmode="decimal" value="58/100"></label>
+          <label for="hp0">p₀ (claimed proportion)<input id="hp0" inputmode="decimal" value="0.5"></label>
+        </div>
+        <div class="row"><label for="hpn">n<input id="hpn" inputmode="decimal" value="100"></label></div>
+      </div>
+      <div class="zfig" id="hfig" aria-hidden="true"></div>
+      <div class="out" id="hOut"></div>
+      <p class="hint" id="hHint"></p>
     </div>
     <div class="sheet glass">
       <h2>Cumulative z table, P(Z ≤ z)</h2>
@@ -958,7 +1007,7 @@ $('za').addEventListener('input',()=>runZ('area'));
 $('ztab').addEventListener('click',e=>{ const td=e.target.closest('td'); if(!td) return; $('zz').value=td.dataset.z.replace('-','−'); runZ('z'); });
 new ResizeObserver(()=>{ if(!$('view-z').hidden) drawZ(zLast); }).observe($('zfig'));
 buildZTable();
-document.querySelector('#tab-z').addEventListener('click',()=>requestAnimationFrame(()=>runZ('z')));
+document.querySelector('#tab-z').addEventListener('click',()=>requestAnimationFrame(()=>{ runZ('z'); runHT(); }));
 
 /* ================= confidence intervals ================= */
 let ciMode=store.get('psc-ci','mean');
@@ -1013,7 +1062,77 @@ function runCI(){
   el.appendChild(iv);
 }
 
-['zz','nm','na','nb','im','cm'].forEach(id=>{
+/* ================= hypothesis test ================= */
+let hTail=store.get('psc-tail','two'), hSrc=store.get('psc-hsrc','z');
+const SYM={mean:['μ','μ₀'],prop:['p','p₀'],z:['μ','μ₀']};
+function segSet(navId,attr,val,order){
+  $(navId).style.setProperty('--i',order.indexOf(val));
+  document.querySelectorAll('#'+navId+' button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset[attr]===val)));
+}
+function setTail(t){ hTail=['left','two','right'].includes(t)?t:'two'; store.set('psc-tail',hTail); segSet('ttabs','t',hTail,['left','two','right']); runHT(); }
+function setSrc(v){ hSrc=['z','mean','prop'].includes(v)?v:'z'; store.set('psc-hsrc',hSrc); segSet('hsrc','s',hSrc,['z','mean','prop']);
+  ['z','mean','prop'].forEach(k=>$('hs-'+k).hidden=k!==hSrc); runHT(); }
+document.querySelectorAll('#ttabs button').forEach(b=>b.addEventListener('click',()=>setTail(b.dataset.t)));
+document.querySelectorAll('#hsrc button').forEach(b=>b.addEventListener('click',()=>setSrc(b.dataset.s)));
+['ha','hz','hm','hmu','hsd','hn','hp','hp0','hpn'].forEach(id=>$(id).addEventListener('input',runHT));
+// bell curve with the rejection region(s) shaded and the test statistic marked
+function drawHT(z,crit){
+  const box=$('hfig'), W=box.clientWidth||320, H=box.clientHeight||120, pad=6, base=H-18;
+  const X=v=>pad+(v+4)/8*(W-2*pad), Y=d=>base-d/0.4*(base-8), pdf=v=>Math.exp(-v*v/2)/Math.sqrt(2*Math.PI);
+  const piece=(a,b)=>{ a=Math.max(-4,a); b=Math.min(4,b); if(b<=a) return ''; let d='M'+X(a)+','+base;
+    for(let i=0;i<=80;i++){ const v=a+(b-a)*i/80; d+='L'+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1); } return d+'L'+X(b)+','+base+'Z'; };
+  let shade='';
+  if(hTail==='left') shade=piece(-4,crit); else if(hTail==='right') shade=piece(crit,4); else shade=piece(-4,-crit)+piece(crit,4);
+  let curve=''; for(let i=0;i<=160;i++){ const v=-4+8*i/160; curve+=(i?'L':'M')+X(v).toFixed(1)+','+Y(pdf(v)).toFixed(1); }
+  const ticks=[-3,-2,-1,0,1,2,3].map(t=>'<text x="'+X(t)+'" y="'+(H-3)+'" fill="#8e8e93" font-size="11" text-anchor="middle">'+(t<0?'−'+(-t):t)+'</text>').join('');
+  let mark='';
+  if(Number.isFinite(z)){ const zc=Math.max(-3.95,Math.min(3.95,z)), x=X(zc);
+    mark='<line x1="'+x+'" x2="'+x+'" y1="8" y2="'+base+'" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/><text x="'+x+'" y="10" fill="#fff" font-size="11" text-anchor="'+(zc>2.5?'end':zc<-2.5?'start':'middle')+'" dy="-1">z = '+(z<0?'−':'')+Math.abs(z).toFixed(2)+'</text>'; }
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><path d="'+shade+'" fill="#f1a03a" fill-opacity=".85"/><path d="'+curve+'" fill="none" stroke="#fff" stroke-width="2"/>'+
+    '<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+base+'" y2="'+base+'" stroke="#5c5c5f"/>'+ticks+mark+'</svg>';
+}
+function runHT(){
+  const el=$('hOut'), a=readNum($('ha').value), sym=SYM[hSrc];
+  const rel={left:'<',two:'≠',right:'>'}[hTail];
+  const hy=$('hyp'); hy.textContent='';
+  [['H₀: ',sym[0]+' = '+sym[1]],['H₁: ',sym[0]+' '+rel+' '+sym[1]]].forEach(([k,v])=>{ const sp=document.createElement('span'); const b=document.createElement('b'); b.textContent=k; sp.append(b,v); hy.appendChild(sp); });
+  $('hHint').textContent={
+    left:'Left tail: reject H₀ if z is below the critical value. p-value = P(Z ≤ z).',
+    two:'Two tail: α is split between both ends. Reject H₀ if |z| is above the critical value. p-value = 2 × P(Z ≥ |z|).',
+    right:'Right tail: reject H₀ if z is above the critical value. p-value = P(Z ≥ z).'}[hTail]+
+    (hSrc==='mean'?' Here z = (x̄ − μ₀) ÷ (σ/√n).':hSrc==='prop'?' Here z = (p̂ − p₀) ÷ √(p₀(1 − p₀)/n).':'');
+  if(!(a>0&&a<1)){ drawHT(NaN,0); return errOut(el,'α must be between 0 and 1, like 0.05.'); }
+  const zc=hTail==='two'?invPhi(1-a/2):invPhi(1-a), crit=hTail==='left'?-zc:zc;
+  const cs=trimZ(Math.abs(crit)), cTxt=hTail==='two'?'±'+cs:(crit<0?'−':'')+cs;
+  const region={left:'z < −'+cs,two:'z < −'+cs+' or z > '+cs,right:'z > '+cs}[hTail];
+  let z=NaN, extra=[];
+  if(hSrc==='z'){ z=readNum($('hz').value); }
+  else if(hSrc==='mean'){
+    const m=readNum($('hm').value), mu=readNum($('hmu').value), sd=readNum($('hsd').value), n=readNum($('hn').value);
+    if(m===null||mu===null||!Number.isFinite(m)||!Number.isFinite(mu)) { drawHT(NaN,crit); return errOut(el,'Type x̄ and μ₀.'); }
+    if(!(sd>0)||!(n>0)) { drawHT(NaN,crit); return errOut(el,'σ and n must be greater than 0.'); }
+    const se=sd/Math.sqrt(n); z=(m-mu)/se; extra=[['Std error σ/√n',se,f4(se)]];
+  } else {
+    const ph=readNum($('hp').value), p0=readNum($('hp0').value), n=readNum($('hpn').value);
+    if(!(ph>=0&&ph<=1)||!(p0>0&&p0<1)) { drawHT(NaN,crit); return errOut(el,'p̂ and p₀ must be between 0 and 1.'); }
+    if(!(n>0)) { drawHT(NaN,crit); return errOut(el,'n must be greater than 0.'); }
+    const se=Math.sqrt(p0*(1-p0)/n); z=(ph-p0)/se; extra=[['p̂',ph,f4(ph)],['Std error √(p₀q₀/n)',se,f4(se)]];
+  }
+  const rows=[['Critical value',crit,cTxt],[hTail==='two'?'α in each tail':'α in the tail',hTail==='two'?a/2:a,f4(hTail==='two'?a/2:a)],...extra];
+  if(!Number.isFinite(z)){
+    drawHT(NaN,crit); rows.push(['Reject H₀ if',NaN,region]); fillOut(el,rows); return;
+  }
+  const pv=hTail==='left'?Phi(z):hTail==='right'?1-Phi(z):2*Math.min(Phi(z),1-Phi(z));
+  const rej=pv<=a;
+  rows.push(['Test statistic z',z,f4(z)],['p-value',pv,pv<1e-4&&pv>0?pv.toExponential(3).replace('e','E'):f4(pv)],['Reject H₀ if',NaN,region]);
+  drawHT(z,crit); fillOut(el,rows);
+  const v=document.createElement('p'); v.className='verdict '+(rej?'rej':'keep');
+  v.textContent=(rej?'Reject H₀':'Fail to reject H₀')+'  (p = '+(pv<1e-4?pv.toExponential(2):f4(pv))+(rej?' ≤ ':' > ')+'α = '+a+')';
+  el.appendChild(v);
+}
+new ResizeObserver(()=>{ if(!$('view-z').hidden) runHT(); }).observe($('hfig'));
+
+['zz','nm','na','nb','im','cm','hz','hm','hmu'].forEach(id=>{
   const inp=$(id), wrap=document.createElement('div'), b=document.createElement('button');
   wrap.className='signed'; inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
   b.type='button'; b.className='pm'; b.textContent='±'; b.setAttribute('aria-label','Switch between negative and positive');
@@ -1027,6 +1146,7 @@ function runCI(){
 });
 
 showCI(ciMode);
+setSrc(hSrc); setTail(hTail);
 renderHist();
 render(); runStats(); runBinom(); runPois(); runNorm(); runInv(); showDist(store.get('psc-dist','binom'));
 })();
