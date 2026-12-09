@@ -93,7 +93,7 @@ button,input,textarea,select{font-family:inherit}
 .keys{display:flex;flex-direction:column;gap:9px}
 .sci{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
 .numpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.keys button{position:relative;border:0;border-radius:999px;height:42px;padding:0;cursor:pointer;color:#fff;background:#333335;
+.keys button{-webkit-touch-callout:none;position:relative;border:0;border-radius:999px;height:42px;padding:0;cursor:pointer;color:#fff;background:#333335;
   font-size:18px;font-weight:400;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.3);
   transition:background-color .35s ease-out,transform .3s cubic-bezier(.22,1,.36,1)}
@@ -543,7 +543,7 @@ function glint(b,x,y){
   s.style.left=((x??r.left+r.width/2)-r.left-d/2)+'px'; s.style.top=((y??r.top+r.height/2)-r.top-d/2)+'px';
   b.appendChild(s); s.addEventListener('animationend',()=>s.remove());
 }
-function down(b,x,y){ b.classList.add('down'); b._t=performance.now(); glint(b,x,y); }
+function down(b){ b.classList.add('down'); b._t=performance.now(); }
 function up(b){ if(!b||!b.classList.contains('down')) return; setTimeout(()=>b.classList.remove('down'),Math.max(0,90-(performance.now()-b._t))); }
 function replay(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1500); }
@@ -608,8 +608,16 @@ function makeKeys(box,list){
 }
 makeKeys($('sci'),SCI); makeKeys($('numpad'),NUM);
 $('histBtn').addEventListener('click',()=>{ const h=$('histSheet'); h.hidden=!h.hidden; $('histBtn').setAttribute('aria-pressed',String(!h.hidden)); });
-pad.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) press(b.dataset.v); });
-pad.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(!b) return; down(b,e.clientX,e.clientY); sfx(b.classList.contains('eq')?'eq':'key'); });
+// Keys fire the moment a finger touches them, one per finger, so fast two-thumb typing never drops a press.
+// (A "click" only fires after the finger lifts, and iPhone cancels it when another finger is already down.)
+pad.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  down(b); sfx(b.classList.contains('eq')?'eq':'key'); press(b.dataset.v);
+});
+// keyboard users (Tab to a key, then Enter or Space) still get a click with no pointer behind it
+pad.addEventListener('click',e=>{ if(e.detail!==0) return; const b=e.target.closest('button'); if(b) press(b.dataset.v); });
+pad.addEventListener('contextmenu',e=>e.preventDefault());
 ['pointerup','pointercancel','pointerout'].forEach(ev=>pad.addEventListener(ev,e=>up(e.target.closest&&e.target.closest('button'))));
 document.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled&&!b.closest('.keys')&&b.id!=='soundBtn') sfx('soft'); });
 
@@ -644,7 +652,7 @@ function run(){
     const v=evaluate(closeParens(s));
     ans=v; store.set('psc-ans',ans);
     toks=toks.concat(Array(openCount(s)).fill(')'));   // keep tokens so DEL still removes one piece at a time
-    history.unshift({e:toks.join(''),r:fmt(v),n:v}); history=history.slice(0,25); store.set('psc-hist',history); histNew=true;
+    history.unshift({e:toks.join(''),r:fmt(v),n:v}); history=history.slice(0,25); store.set('psc-hist',history); histNew=true; renderHist();
     done=true; render(v);
   }catch(err){ showErr(err); }
 }
@@ -667,13 +675,13 @@ function render(final){
   else { let pv=''; try{ pv=fmt(evaluate(closeParens(s))); }catch(e){}
     mainEl.textContent=s; subEl.textContent=pv&&pv!==s?'= '+pv:''; fit(); }
   subEl.scrollLeft=subEl.scrollWidth;
-  renderHist();
 }
 // shrink the big line to fit, like the iPhone does, then scroll to the end if it is still too long
 function fit(){
-  const max=innerWidth<=370?52:64, min=28; let f=max;
-  mainEl.style.setProperty('--fs',f+'px');
-  while(mainEl.scrollWidth>mainEl.clientWidth+1&&f>min){ f-=2; mainEl.style.setProperty('--fs',f+'px'); }
+  const max=innerWidth<=370?52:64, min=28;
+  mainEl.style.setProperty('--fs',max+'px');
+  const sw=mainEl.scrollWidth, cw=mainEl.clientWidth;
+  if(sw>cw+1) mainEl.style.setProperty('--fs',Math.max(min,Math.floor(max*cw/sw)-1)+'px');
   mainEl.scrollLeft=mainEl.scrollWidth;
 }
 addEventListener('resize',()=>fit());
@@ -1019,6 +1027,7 @@ function runCI(){
 });
 
 showCI(ciMode);
+renderHist();
 render(); runStats(); runBinom(); runPois(); runNorm(); runInv(); showDist(store.get('psc-dist','binom'));
 })();
 </script>
