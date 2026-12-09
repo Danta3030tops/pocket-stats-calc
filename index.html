@@ -21,8 +21,8 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;overscroll-behavior-y:none}
 img{max-width:100%}
 
-/* Layout: one handheld-width column on black, like the iPhone calculator. Keys are colour coded by job:
-   digits graphite, + − × ÷ and = neon orange, AC/DEL pink, trig cyan, powers/logs/roots violet, nCr nPr x! green, memory/mode yellow, brackets and constants white. */
+/* Layout: modelled on the iPhone scientific calculator. Black ground, display as plain text bottom-right,
+   a 6-column grid of dark function pills, then a 4-column number pad with light-gray utility keys and orange operators. */
 :root{
   --bg:#000; --bg-top:#0d0d0f;
   --ink:#f5f5f7; --ink-2:#a1a1a8;
@@ -38,25 +38,23 @@ img{max-width:100%}
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);background-image:linear-gradient(180deg,var(--bg-top),var(--bg) 55%);background-attachment:fixed;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:15px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 36px}
+body{background:#000;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:15px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 20px}
 .app{position:relative;z-index:1;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.app{min-height:calc(100vh - 30px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 30px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#view-calc{flex:1}
+#view-calc .screen{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header.top #tabs{flex:1;max-width:240px;padding:3px}
+header.top #tabs .pill{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n))}
+header.top #tabs button{font-size:14px;padding:9px 2px}
 h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
 h2{font-size:15px;font-weight:600;margin:0}
 button,input,textarea,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--c-curve);outline-offset:2px}
 
-/* glass: blurred + saturated backdrop, top specular line, gradient rim, two-layer shadow */
-.glass{position:relative;background:linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
-  -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);
-  box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -1px 1px var(--rim-b),0 20px 44px -22px var(--shade),0 2px 6px -3px var(--shade)}
-.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-  background:linear-gradient(150deg,var(--rim-a),var(--rim-b) 32%,transparent 58%,var(--rim-b) 80%,var(--rim-a));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .glass{background:linear-gradient(180deg,var(--glass-hi),var(--glass-hi)),var(--bg)}}
+/* flat iOS surfaces: no blur, no glow, just a faint top edge */
+.glass{position:relative;background:#1c1c1e;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 
 /* segmented controls (main tabs + distribution picker) with a sliding lens */
 .seg{--i:0;--n:3;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:4px;border-radius:999px}
@@ -73,41 +71,48 @@ button,input,textarea,select{font-family:inherit}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* screen */
-.screen{border-radius:28px;padding:14px 20px 16px;min-height:150px;display:flex;flex-direction:column;gap:2px}
+.screen{padding:8px 4px 4px;min-height:120px;display:flex;flex-direction:column;justify-content:flex-end;gap:0}
+.mainrow{display:flex;align-items:flex-end;gap:10px}
+.modelbl{font-size:15px;color:#fff;padding-bottom:12px;white-space:nowrap;display:flex;gap:8px}
+.modelbl span:last-child{color:#f1a03a}
+.mainrow .main{flex:1;min-width:0}
 .ind{display:flex;gap:6px;min-height:20px}
-.tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--n-yellow);padding:2px 9px;border-radius:999px;background:rgba(255,214,10,.1);box-shadow:inset 0 0 0 1px rgba(255,214,10,.3)}
-.sub{font-size:21px;font-weight:400;color:var(--ink-2);min-height:30px;line-height:1.4;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:4px;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--n-yellow);padding:2px 9px;border-radius:999px;background:rgba(255,214,10,.1)}
+.sub{font-size:26px;font-weight:400;color:#8e8e93;min-height:30px;line-height:1.4;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:4px;font-variant-numeric:tabular-nums}
 .sub.err{color:var(--danger);font-size:15px;font-weight:500;white-space:normal}
-.main{--fs:56px;color:#fff;text-shadow:0 0 24px rgba(255,255,255,.12);font-size:var(--fs);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:66px}
+.main{--fs:64px;color:#fff;font-size:var(--fs);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:66px}
 .sub::-webkit-scrollbar,.main::-webkit-scrollbar{display:none}
 .main.pop{animation:pop .42s cubic-bezier(.22,1,.36,1)}
 @keyframes pop{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
 .main.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 
-/* keypad */
-.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:12px;border-radius:32px}
-.pad .gap{margin-top:8px}
-.pad button{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:62px;padding:0 2px;cursor:pointer;
-  font-size:30px;font-weight:400;color:var(--ink);background:var(--key);touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
-  box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -3px 6px -4px var(--shade),0 2px 4px -2px var(--shade);
-  transition:transform .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1),background-color .25s}
-.pad .fn{--k:#d1d1d6;font-size:14px;font-weight:600;min-height:36px;color:var(--k);
-  background:#151517;background:color-mix(in srgb,var(--k) 13%,#121214);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.08),0 0 16px -8px var(--k);
-  text-shadow:0 0 10px color-mix(in srgb,var(--k) 55%,transparent)}
-.pad .trig{--k:var(--n-cyan)} .pad .pow{--k:var(--n-violet)} .pad .stat{--k:var(--n-green)} .pad .mem{--k:var(--n-yellow)} .pad .misc{--k:#e5e5ea}
-.pad .num:not(.op):not(.clr):not(.eq){background:linear-gradient(180deg,#3a3a3e,#2a2a2d);color:#fff}
-.pad .op{background:linear-gradient(180deg,#ffb340,var(--n-orange));color:#fff;font-size:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 18px -6px var(--n-orange)}
-.pad .clr{color:var(--n-pink);font-weight:600;font-size:18px;background:#1c0a10;background:color-mix(in srgb,var(--n-pink) 16%,#121214);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-pink) 45%,transparent),0 0 16px -7px var(--n-pink);text-shadow:0 0 10px color-mix(in srgb,var(--n-pink) 55%,transparent)}
-.pad .eq{background:var(--accent);background:linear-gradient(180deg,#ffc061,#ff8a00);color:#fff;font-size:34px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 26px -4px var(--n-orange),0 0 0 1px color-mix(in srgb,var(--n-orange) 70%,#fff)}
-.pad .w2{grid-column:span 2}
-.pad sup{font-size:.62em;line-height:0}
-.pad button.down{transform:scale(.93);transition-duration:.09s;box-shadow:inset 0 2px 7px -2px var(--shade)}
-.glint{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,0) 62%);
-  transform:scale(.25);opacity:.9;animation:glint .6s cubic-bezier(.22,1,.36,1) forwards}
-@keyframes glint{to{transform:scale(1);opacity:0}}
+/* keys */
+.keys{display:flex;flex-direction:column;gap:9px}
+.sci{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.numpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.keys button{position:relative;border:0;border-radius:999px;height:42px;padding:0;cursor:pointer;color:#fff;background:#333335;
+  font-size:18px;font-weight:400;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.3);
+  transition:background-color .35s ease-out,transform .3s cubic-bezier(.22,1,.36,1)}
+.numpad button{height:54px;font-size:32px}
+@media (max-height:760px){.keys button{height:38px}.numpad button{height:48px}.screen{min-height:96px}}
+.keys .util{background:#5c5c5f;font-size:26px}
+.keys .op,.keys .eq{background:#f1a03a;font-size:36px}
+.keys button.down{transform:scale(.96);transition-duration:.06s;background:#6d6d70}
+.keys .util.down{background:#8e8e93}
+.keys .op.down,.keys .eq.down{background:#f6c88d}
+.keys sup{font-size:.6em;line-height:0;vertical-align:.75em;margin-left:1px}
+.keys sub{font-size:.6em;line-height:0;vertical-align:-.3em}
+.keys svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+.glint{display:none}
+.round{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:#1c1c1e;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);-webkit-tap-highlight-color:transparent;transition:background-color .25s,transform .3s cubic-bezier(.22,1,.36,1)}
+.round:active{transform:scale(.94)}
+.round svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#histBtn[aria-pressed="true"]{background:#3a3a3c}
+#soundBtn .mute{display:none} #soundBtn[aria-pressed="false"] .mute{display:inline} #soundBtn[aria-pressed="false"] .wave{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* content sheets */
 .sheet{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -137,7 +142,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}
 .iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .iconbtn .steam{opacity:0;transition:opacity .35s}
-#wakeBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#wakeBtn[aria-pressed="true"]{background:#f1a03a;color:#000}
 #wakeBtn[aria-pressed="true"] .steam{opacity:1;animation:steam 2.4s ease-in-out infinite}
 @keyframes steam{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-1.5px);opacity:.45}}
 .hist{display:flex;flex-direction:column;max-height:230px;overflow-y:auto}
@@ -151,39 +156,45 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;
   transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.22,1,.36,1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-@media (max-width:370px){.pad{gap:6px;padding:10px}.pad button{min-height:54px;font-size:26px}.pad .fn{min-height:34px;font-size:12.5px}.main{--fs:48px}}
+@media (max-width:370px){.keys,.sci,.numpad{gap:7px}.keys button{height:40px;font-size:15px}.numpad button{height:48px;font-size:28px}.keys .op,.keys .eq{font-size:32px}.main{--fs:52px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.glint{display:none}}
 </style>
 </head>
 <body>
 
 <div class="app">
-  <header class="top"><h1>Pocket Stats Calc</h1>
+  <header class="top">
+    <h1 class="vh">Pocket Stats Calc</h1>
+    <button class="round" id="histBtn" aria-pressed="false" aria-label="History" title="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    </button>
+<nav class="seg glass" id="tabs" aria-label="Sections" role="tablist">
+    <span class="pill"></span>
+    <button role="tab" id="tab-calc" aria-selected="true" data-view="calc">Calc</button>
+    <button role="tab" id="tab-stats" aria-selected="false" data-view="stats">Stats</button>
+    <button role="tab" id="tab-dist" aria-selected="false" data-view="dist">Dist</button>
+  </nav>
     <div class="topbtns">
-      <button class="btn glass iconbtn" id="wakeBtn" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake">
+      <button class="round" id="wakeBtn" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.5 2.8c-.7.9.7 1.8 0 2.7M12 2.8c-.7.9.7 1.8 0 2.7"/><path d="M5 8.5h11v5.2A5.3 5.3 0 0 1 10.7 19h-.4A5.3 5.3 0 0 1 5 13.7z"/><path d="M16 10h1.4a2.4 2.4 0 0 1 0 4.8H16"/></svg>
       </button>
-      <button class="btn glass" id="soundBtn" aria-pressed="true">Sound on</button>
+      <button class="round" id="soundBtn" aria-pressed="true" aria-label="Key sound" title="Key sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path class="wave" d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/><path class="mute" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
+      </button>
     </div></header>
 
-  <nav class="seg glass" id="tabs" role="tablist">
-    <span class="pill"></span>
-    <button role="tab" id="tab-calc" aria-selected="true" data-view="calc">Calculator</button>
-    <button role="tab" id="tab-stats" aria-selected="false" data-view="stats">1-Var Stats</button>
-    <button role="tab" id="tab-dist" aria-selected="false" data-view="dist">Distributions</button>
-  </nav>
+
 
   <section class="view" id="view-calc">
-    <div class="screen glass" aria-live="polite">
-      <div class="ind"><span class="tag" id="angle">DEG</span><span class="tag" id="memInd" hidden>M</span></div>
+    <div class="screen" aria-live="polite">
       <div class="sub" id="sub"></div>
-      <div class="main" id="main">0</div>
+      <div class="mainrow"><div class="modelbl"><span id="angle">Deg</span><span id="memInd" hidden>M</span></div><div class="main" id="main">0</div></div>
     </div>
-    <div class="pad glass" id="pad"></div>
-    <div class="sheet glass">
+    <div class="sheet glass" id="histSheet" hidden>
       <div class="top"><h2>History</h2><button class="btn" id="clearHist">Clear</button></div>
       <div class="hist" id="hist"></div>
     </div>
+    <div class="keys" id="keys"><div class="sci" id="sci"></div><div class="numpad" id="numpad"></div></div>
   </section>
 
   <section class="view" id="view-stats" hidden>
@@ -335,7 +346,7 @@ function power(b,e){
 const WORDS=[['sin⁻¹','fn','asin'],['cos⁻¹','fn','acos'],['tan⁻¹','fn','atan'],['nCr','op','C'],['nPr','op','P'],['Ans','num','ans'],
   ['sin','fn','sin'],['cos','fn','cos'],['tan','fn','tan'],['log','fn','log'],['abs','fn','abs'],['⁻¹','op','inv'],['ln','fn','ln'],
   ['√','fn','sqrt'],['∛','fn','cbrt'],['π','num','pi'],['e','num','e'],['M','num','mem']];
-const OPS={'+':'+','-':'-','−':'-','×':'*','*':'*','÷':'/','/':'/','^':'^','(':'(',')':')','!':'!','²':'sq'};
+const OPS={'%':'pct','+':'+','-':'-','−':'-','×':'*','*':'*','÷':'/','/':'/','^':'^','(':'(',')':')','!':'!','²':'sq'};
 const CONST={pi:()=>Math.PI,e:()=>Math.E,ans:()=>ans,mem:()=>mem};
 function tokenize(s){
   const out=[]; let i=0;
@@ -384,6 +395,7 @@ function evaluate(src){
     for(;;){ const k=peek();
       if(is(k,'!')){ next(); v=fact(v); }
       else if(is(k,'sq')){ next(); v=v*v; }
+      else if(is(k,'pct')){ next(); v=v/100; }
       else if(is(k,'inv')){ next(); if(v===0) throw mth('Division by zero'); v=1/v; }
       else break; }
     return v;
@@ -446,7 +458,7 @@ function sfx(kind){
     o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); o.stop(t+c[2]+0.02);
   }catch(e){}
 }
-function syncSound(){ const b=$('soundBtn'); b.textContent=soundOn?'Sound on':'Sound off'; b.setAttribute('aria-pressed',String(soundOn)); }
+function syncSound(){ const b=$('soundBtn'); b.setAttribute('aria-pressed',String(soundOn)); b.title=soundOn?'Key sound on':'Key sound off'; }
 $('soundBtn').addEventListener('click',()=>{ soundOn=!soundOn; store.set('psc-sound',soundOn); syncSound(); if(soundOn){ audio(); setTimeout(()=>sfx('soft'),30); } });
 syncSound();
 function glint(b,x,y){
@@ -488,39 +500,42 @@ if(wakeWanted&&'wakeLock' in navigator){
 /* ================= calculator ================= */
 let history=store.get('psc-hist',[]), histNew=false;
 let toks=['10',' nCr ','3'], done=true;          // opens on a worked example; typing replaces it
-const subEl=$('sub'), mainEl=$('main'), pad=$('pad');
-const CONTINUES=['×','÷','+','−','^','!','²','⁻¹',' nCr ',' nPr '];
-const KEYS=[
-  ['DEG','fn','mode'],['MC','fn','mc'],['MR','fn','M'],['M+','fn','mplus'],['M−','fn','mminus'],
-  ['sin','fn','sin('],['cos','fn','cos('],['tan','fn','tan('],['ln','fn','ln('],['log','fn','log('],
-  ['sin<sup>−1</sup>','fn','sin⁻¹('],['cos<sup>−1</sup>','fn','cos⁻¹('],['tan<sup>−1</sup>','fn','tan⁻¹('],['e<sup>x</sup>','fn','e^('],['10<sup>x</sup>','fn','10^('],
-  ['x<sup>2</sup>','fn','²'],['x<sup>y</sup>','fn','^'],['√','fn','√('],['∛','fn','∛('],['x!','fn','!'],
-  ['nCr','fn',' nCr '],['nPr','fn',' nPr '],['|x|','fn','abs('],['x<sup>−1</sup>','fn','⁻¹'],['π','fn','π'],
-  ['(','fn','('],[')','fn',')'],['e','fn','e'],['×10<sup>x</sup>','fn','E'],['Ans','fn','Ans'],
-  ['7','','7'],['8','','8'],['9','','9'],['DEL','clr','del'],['AC','clr','ac'],
-  ['4','','4'],['5','','5'],['6','','6'],['×','op','×'],['÷','op','÷'],
-  ['1','','1'],['2','','2'],['3','','3'],['+','op','+'],['−','op','−'],
-  ['0','w2','0'],['.','','.'],['=','eq w2','eval']
+const subEl=$('sub'), mainEl=$('main'), pad=$('keys');
+const CONTINUES=['×','÷','+','−','^','!','²','⁻¹','%',' nCr ',' nPr '];
+// same arrangement as the iPhone scientific calculator, with the stats keys (nCr, nPr, x!) built in
+const SCI=[
+  ['(','('],[')',')'],['mc','mc'],['m+','mplus'],['m−','mminus'],['mr','M'],
+  ['nCr',' nCr '],['nPr',' nPr '],['x<sup>2</sup>','²'],['x<sup>y</sup>','^'],['<i>e</i><sup>x</sup>','e^('],['10<sup>x</sup>','10^('],
+  ['<sup>1</sup>⁄<sub>x</sub>','⁻¹'],['√x','√('],['∛x','∛('],['|x|','abs('],['ln','ln('],['log<sub>10</sub>','log('],
+  ['x!','!'],['sin','sin('],['cos','cos('],['tan','tan('],['<i>e</i>','e'],['EE','E'],
+  ['Ans','Ans'],['sin<sup>−1</sup>','sin⁻¹('],['cos<sup>−1</sup>','cos⁻¹('],['tan<sup>−1</sup>','tan⁻¹('],['π','π'],['Rad','mode']
+];
+const BKSP='<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 7.5H24a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H10.5L4 15z"/><path d="M13.5 11.5l7 7M20.5 11.5l-7 7"/></svg>';
+const NUM=[
+  [BKSP,'del','util'],['AC','ac','util'],['%','%','util'],['÷','÷','op'],
+  ['7','7'],['8','8'],['9','9'],['×','×','op'],
+  ['4','4'],['5','5'],['6','6'],['−','−','op'],
+  ['1','1'],['2','2'],['3','3'],['+','+','op'],
+  ['<sup>+</sup>⁄<sub>−</sub>','neg'],['0','0'],['.','.'],['=','eval','eq']
 ];
 const ARIA={'mode':'Switch degrees or radians','mc':'Memory clear','M':'Memory recall','mplus':'Add to memory','mminus':'Subtract from memory',
   'sin⁻¹(':'inverse sine','cos⁻¹(':'inverse cosine','tan⁻¹(':'inverse tangent','e^(':'e to the power','10^(':'10 to the power','²':'squared','^':'to the power',
-  '⁻¹':'reciprocal','E':'times ten to the power','del':'Delete','ac':'All clear','eval':'Equals','abs(':'absolute value'};
-const CAT={};
-[['trig',['sin(','cos(','tan(','sin⁻¹(','cos⁻¹(','tan⁻¹(']],
- ['pow',['ln(','log(','e^(','10^(','²','^','√(','∛(','⁻¹','abs(']],
- ['stat',[' nCr ',' nPr ','!']],
- ['mem',['mode','mc','M','mplus','mminus']]].forEach(([c,vs])=>vs.forEach(v=>CAT[v]=c));
-KEYS.forEach(([label,cls,val],i)=>{
-  const b=document.createElement('button');
-  b.innerHTML=label; if(cls) b.className=cls; if(/^[0-9.]$|^(del|ac|eval|×|÷|\+|−)$/.test(val)) b.classList.add('num');
-  if(cls==='fn') b.classList.add(CAT[val]||'misc'); if(i>=30&&i<=34) b.classList.add('gap'); b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
-  if(ARIA[val]) b.setAttribute('aria-label',ARIA[val]);
-  pad.appendChild(b);
-});
+  '⁻¹':'reciprocal','E':'times ten to the power','del':'Delete','ac':'All clear','eval':'Equals','abs(':'absolute value','neg':'Change sign','%':'Percent'};
+function makeKeys(box,list){
+  list.forEach(([label,val,cls])=>{
+    const b=document.createElement('button');
+    b.innerHTML=label; if(cls) b.className=cls; b.dataset.v=val;
+    if(val==='mode') b.id='modeKey';
+    if(ARIA[val]) b.setAttribute('aria-label',ARIA[val]);
+    box.appendChild(b);
+  });
+}
+makeKeys($('sci'),SCI); makeKeys($('numpad'),NUM);
+$('histBtn').addEventListener('click',()=>{ const h=$('histSheet'); h.hidden=!h.hidden; $('histBtn').setAttribute('aria-pressed',String(!h.hidden)); });
 pad.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) press(b.dataset.v); });
 pad.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(!b) return; down(b,e.clientX,e.clientY); sfx(b.classList.contains('eq')?'eq':'key'); });
 ['pointerup','pointercancel','pointerout'].forEach(ev=>pad.addEventListener(ev,e=>up(e.target.closest&&e.target.closest('button'))));
-document.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled&&!b.closest('.pad')&&b.id!=='soundBtn') sfx('soft'); });
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled&&!b.closest('.keys')&&b.id!=='soundBtn') sfx('soft'); });
 
 function currentValue(){ const s=toks.join(''); return s.trim()?evaluate(closeParens(s)):ans; }
 function press(v){
@@ -532,6 +547,13 @@ function press(v){
         const x=currentValue(); mem=parseFloat((mem+(v==='mplus'?x:-x)).toPrecision(15)); store.set('psc-mem',mem); toast('M = '+fmt(mem)); break; }
       case 'del': done=false; toks.pop(); break;
       case 'ac': toks=[]; done=false; break;
+      case 'neg': {   // +/- flips the sign of the number you are typing, like the iPhone
+        if(done){ toks=['−','Ans']; done=false; break; }
+        let k=toks.length; while(k>0&&/^[0-9.]$/.test(toks[k-1])) k--;
+        const prev=toks[k-2];
+        if(k>0&&toks[k-1]==='−'&&(k===1||/^[×÷+−^]$|\($| nCr | nPr /.test(prev))) toks.splice(k-1,1);
+        else toks.splice(k,0,'−');
+        break; }
       case 'eval': return run();
       default:
         if(done){ toks=CONTINUES.includes(v)?['Ans',v]:[v]; done=false; }
@@ -558,8 +580,8 @@ function showErr(err){
 // iPhone style: what you type is the big line, the live answer is small above it.
 // After = the answer becomes the big line and your working moves up small.
 function render(final){
-  $('angle').textContent=deg?'DEG':'RAD';
-  $('modeKey').textContent=deg?'DEG':'RAD';
+  $('angle').textContent=deg?'Deg':'Rad';
+  $('modeKey').textContent=deg?'Rad':'Deg';
   $('memInd').hidden=mem===0;
   const s=toks.join('');
   subEl.className='sub'; mainEl.className='main';
@@ -573,7 +595,7 @@ function render(final){
 }
 // shrink the big line to fit, like the iPhone does, then scroll to the end if it is still too long
 function fit(){
-  const max=innerWidth<=370?48:56, min=26; let f=max;
+  const max=innerWidth<=370?52:64, min=28; let f=max;
   mainEl.style.setProperty('--fs',f+'px');
   while(mainEl.scrollWidth>mainEl.clientWidth+1&&f>min){ f-=2; mainEl.style.setProperty('--fs',f+'px'); }
   mainEl.scrollLeft=mainEl.scrollWidth;
@@ -599,13 +621,13 @@ function insertNumber(v,goToCalc){
 }
 document.addEventListener('keydown',e=>{
   if($('view-calc').hidden||e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey) return;
-  const k=e.key, map={'*':'×','x':'×','/':'÷','-':'−','+':'+','^':'^','(':'(',')':')','!':'!','.':'.'};
+  const k=e.key, map={'*':'×','x':'×','/':'÷','-':'−','+':'+','^':'^','(':'(',')':')','!':'!','.':'.','%':'%'};
   let v=null;
   if(/^[0-9]$/.test(k)) v=k; else if(map[k]) v=map[k];
   else if(k==='Enter'||k==='=') v='eval'; else if(k==='Backspace') v='del'; else if(k==='Escape'||k==='Delete') v='ac';
   if(!v) return;
   e.preventDefault();
-  const b=[...pad.children].find(x=>x.dataset.v===v);
+  const b=[...pad.querySelectorAll('button')].find(x=>x.dataset.v===v);
   if(b){ down(b); setTimeout(()=>up(b),0); }
   sfx(v==='eval'?'eq':'key'); press(v);
 });
