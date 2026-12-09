@@ -6,8 +6,8 @@
 <meta name="claude:search" content="An ad-free scientific calculator for statistics practice with nCr, nPr, factorials, trig and logs. It also works out one-variable statistics and binomial, Poisson and normal probabilities. Frosted glass keys in the style of the iPhone calculator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Ad-free scientific calculator with stats and probability tools.">
-<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16201d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,35 +21,21 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;overscroll-behavior-y:none}
 img{max-width:100%}
 
-/* Layout: one handheld-width column on a quiet tonal ground; glass only on the control layer (tabs, screen, keypad). */
+/* Layout: one handheld-width column on black, like the iPhone calculator. Keys are colour coded by job:
+   digits graphite, + − × ÷ and = neon orange, AC/DEL pink, trig cyan, powers/logs/roots violet, nCr nPr x! green, memory/mode yellow, brackets and constants white. */
 :root{
-  --bg:#dfe6e3; --bg-top:#eef2f0;
-  --ink:#10231f; --ink-2:#465b56;
-  --c-bars:#f0a92a; --c-curve:#1f8a70; --c-tail:#d9485f;
-  --glass-hi:rgba(255,255,255,.58); --glass-lo:rgba(255,255,255,.30);
-  --rim-a:rgba(255,255,255,.95); --rim-b:rgba(255,255,255,.18);
-  --key:rgba(255,255,255,.62); --key-fn:rgba(255,255,255,.30); --key-op:rgba(31,138,112,.17);
-  --accent:#f0a92a; --accent-ink:#2a1900; --danger:#b3261e;
-  --shade:rgba(16,40,35,.30); --field:rgba(255,255,255,.66); --line:rgba(16,40,35,.12);
+  --bg:#000; --bg-top:#0d0d0f;
+  --ink:#f5f5f7; --ink-2:#a1a1a8;
+  --c-curve:#32d7ff;
+  --glass-hi:rgba(44,44,48,.62); --glass-lo:rgba(18,18,20,.55);
+  --rim-a:rgba(255,255,255,.22); --rim-b:rgba(255,255,255,.04);
+  --key:rgba(255,255,255,.12); --key-fn:rgba(255,255,255,.06); --key-op:#ff9f0a;
+  --accent:#ff9f0a; --accent-ink:#1a0d00; --danger:#ff375f;
+  --n-cyan:#32d7ff; --n-violet:#c77dff; --n-green:#30d158; --n-yellow:#ffd60a; --n-orange:#ff9f0a; --n-pink:#ff375f;
+  --shade:rgba(0,0,0,.7); --field:rgba(255,255,255,.06); --line:rgba(255,255,255,.09);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0b1210; --bg-top:#16201d; --ink:#e9f2ee; --ink-2:#a2b8b1;
-  --c-bars:#c98a1c; --c-curve:#249a7c; --c-tail:#e95a72;
-  --glass-hi:rgba(44,60,56,.60); --glass-lo:rgba(16,26,24,.52);
-  --rim-a:rgba(255,255,255,.32); --rim-b:rgba(255,255,255,.05);
-  --key:rgba(255,255,255,.13); --key-fn:rgba(255,255,255,.06); --key-op:rgba(42,165,133,.24);
-  --accent:#f2b13c; --accent-ink:#241600; --danger:#ff8a80;
-  --shade:rgba(0,0,0,.55); --field:rgba(0,0,0,.24); --line:rgba(255,255,255,.09); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0b1210; --bg-top:#16201d; --ink:#e9f2ee; --ink-2:#a2b8b1;
-  --c-bars:#c98a1c; --c-curve:#249a7c; --c-tail:#e95a72;
-  --glass-hi:rgba(44,60,56,.60); --glass-lo:rgba(16,26,24,.52);
-  --rim-a:rgba(255,255,255,.32); --rim-b:rgba(255,255,255,.05);
-  --key:rgba(255,255,255,.13); --key-fn:rgba(255,255,255,.06); --key-op:rgba(42,165,133,.24);
-  --accent:#f2b13c; --accent-ink:#241600; --danger:#ff8a80;
-  --shade:rgba(0,0,0,.55); --field:rgba(0,0,0,.24); --line:rgba(255,255,255,.09); color-scheme:dark}
-
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);background-image:linear-gradient(180deg,var(--bg-top),var(--bg) 55%);background-attachment:fixed;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:15px;
@@ -89,10 +75,10 @@ button,input,textarea,select{font-family:inherit}
 /* screen */
 .screen{border-radius:28px;padding:14px 20px 16px;min-height:150px;display:flex;flex-direction:column;gap:2px}
 .ind{display:flex;gap:6px;min-height:20px}
-.tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--ink-2);padding:2px 9px;border-radius:999px;background:var(--field)}
+.tag{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--n-yellow);padding:2px 9px;border-radius:999px;background:rgba(255,214,10,.1);box-shadow:inset 0 0 0 1px rgba(255,214,10,.3)}
 .sub{font-size:21px;font-weight:400;color:var(--ink-2);min-height:30px;line-height:1.4;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:4px;font-variant-numeric:tabular-nums}
 .sub.err{color:var(--danger);font-size:15px;font-weight:500;white-space:normal}
-.main{--fs:56px;font-size:var(--fs);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:66px}
+.main{--fs:56px;color:#fff;text-shadow:0 0 24px rgba(255,255,255,.12);font-size:var(--fs);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;min-height:66px}
 .sub::-webkit-scrollbar,.main::-webkit-scrollbar{display:none}
 .main.pop{animation:pop .42s cubic-bezier(.22,1,.36,1)}
 @keyframes pop{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -107,10 +93,15 @@ button,input,textarea,select{font-family:inherit}
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
   box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -3px 6px -4px var(--shade),0 2px 4px -2px var(--shade);
   transition:transform .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1),background-color .25s}
-.pad .fn{background:var(--key-fn);font-size:14px;font-weight:500;min-height:36px}
-.pad .op{background:var(--key-op);font-size:32px}
-.pad .clr{color:var(--danger);font-weight:600;font-size:18px}
-.pad .eq{background:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));color:var(--accent-ink);font-size:34px}
+.pad .fn{--k:#d1d1d6;font-size:14px;font-weight:600;min-height:36px;color:var(--k);
+  background:#151517;background:color-mix(in srgb,var(--k) 13%,#121214);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.08),0 0 16px -8px var(--k);
+  text-shadow:0 0 10px color-mix(in srgb,var(--k) 55%,transparent)}
+.pad .trig{--k:var(--n-cyan)} .pad .pow{--k:var(--n-violet)} .pad .stat{--k:var(--n-green)} .pad .mem{--k:var(--n-yellow)} .pad .misc{--k:#e5e5ea}
+.pad .num:not(.op):not(.clr):not(.eq){background:linear-gradient(180deg,#3a3a3e,#2a2a2d);color:#fff}
+.pad .op{background:linear-gradient(180deg,#ffb340,var(--n-orange));color:#fff;font-size:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 18px -6px var(--n-orange)}
+.pad .clr{color:var(--n-pink);font-weight:600;font-size:18px;background:#1c0a10;background:color-mix(in srgb,var(--n-pink) 16%,#121214);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-pink) 45%,transparent),0 0 16px -7px var(--n-pink);text-shadow:0 0 10px color-mix(in srgb,var(--n-pink) 55%,transparent)}
+.pad .eq{background:var(--accent);background:linear-gradient(180deg,#ffc061,#ff8a00);color:#fff;font-size:34px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 26px -4px var(--n-orange),0 0 0 1px color-mix(in srgb,var(--n-orange) 70%,#fff)}
 .pad .w2{grid-column:span 2}
 .pad sup{font-size:.62em;line-height:0}
 .pad button.down{transform:scale(.93);transition-duration:.09s;box-shadow:inset 0 2px 7px -2px var(--shade)}
@@ -514,9 +505,15 @@ const KEYS=[
 const ARIA={'mode':'Switch degrees or radians','mc':'Memory clear','M':'Memory recall','mplus':'Add to memory','mminus':'Subtract from memory',
   'sin⁻¹(':'inverse sine','cos⁻¹(':'inverse cosine','tan⁻¹(':'inverse tangent','e^(':'e to the power','10^(':'10 to the power','²':'squared','^':'to the power',
   '⁻¹':'reciprocal','E':'times ten to the power','del':'Delete','ac':'All clear','eval':'Equals','abs(':'absolute value'};
+const CAT={};
+[['trig',['sin(','cos(','tan(','sin⁻¹(','cos⁻¹(','tan⁻¹(']],
+ ['pow',['ln(','log(','e^(','10^(','²','^','√(','∛(','⁻¹','abs(']],
+ ['stat',[' nCr ',' nPr ','!']],
+ ['mem',['mode','mc','M','mplus','mminus']]].forEach(([c,vs])=>vs.forEach(v=>CAT[v]=c));
 KEYS.forEach(([label,cls,val],i)=>{
   const b=document.createElement('button');
-  b.innerHTML=label; if(cls) b.className=cls; if(/^[0-9.]$|^(del|ac|eval|×|÷|\+|−)$/.test(val)) b.classList.add('num'); if(i>=30&&i<=34) b.classList.add('gap'); b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
+  b.innerHTML=label; if(cls) b.className=cls; if(/^[0-9.]$|^(del|ac|eval|×|÷|\+|−)$/.test(val)) b.classList.add('num');
+  if(cls==='fn') b.classList.add(CAT[val]||'misc'); if(i>=30&&i<=34) b.classList.add('gap'); b.dataset.v=val; b.id=val==='mode'?'modeKey':'k'+i;
   if(ARIA[val]) b.setAttribute('aria-label',ARIA[val]);
   pad.appendChild(b);
 });
