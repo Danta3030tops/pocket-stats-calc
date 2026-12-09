@@ -717,6 +717,9 @@ function showView(name){
     $('tab-'+n).setAttribute('aria-selected',String(n===name));
     if(n===name&&was) replay(el,'enter');
   });
+  // every tab opens at its default view, not wherever the last tab was scrolled to
+  try{ window.scrollTo({top:0,left:0,behavior:'instant'}); }catch(e){ window.scrollTo(0,0); }
+  document.documentElement.scrollTop=0; document.body.scrollTop=0;
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 const DIST=['binom','pois','norm','inv'];
